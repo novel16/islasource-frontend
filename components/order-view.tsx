@@ -7,6 +7,7 @@ import { deliveryLabel, money } from "@/lib/basket";
 import {
   getPublicOrder,
   isLiveOrderToken,
+  orderAttachmentSrc,
   sendPublicOrderMessage,
   startOrderQrPhCheckout,
   verifyOrderPayment,
@@ -76,6 +77,12 @@ function statusBadge(status: PublicOrderStatus): {
         className: "status-badge-muted",
         icon: "close",
       };
+    case "Refunded":
+      return {
+        label: "Order refunded",
+        className: "status-badge-muted",
+        icon: "close",
+      };
   }
 }
 
@@ -113,6 +120,7 @@ function LiveOrderView({ token }: { token: string }) {
   const [agreedToPayTerms, setAgreedToPayTerms] = useState(false);
   const [actionError, setActionError] = useState("");
   const [messageBody, setMessageBody] = useState("");
+  const [messageFile, setMessageFile] = useState<File | null>(null);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState("");
   const [messageSentNotice, setMessageSentNotice] = useState(false);
@@ -206,7 +214,7 @@ function LiveOrderView({ token }: { token: string }) {
 
   async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!order || sendingMessage || !messageBody.trim()) return;
+    if (!order || sendingMessage || (!messageBody.trim() && !messageFile)) return;
     setSendingMessage(true);
     setMessageError("");
     setMessageSentNotice(false);
@@ -214,12 +222,14 @@ function LiveOrderView({ token }: { token: string }) {
       const created: PublicOrderMessage = await sendPublicOrderMessage(
         token,
         messageBody,
+        messageFile,
       );
       setOrder({
         ...order,
         messages: [...(order.messages ?? []), created],
       });
       setMessageBody("");
+      setMessageFile(null);
       setMessageSentNotice(true);
     } catch (err) {
       setMessageError(
@@ -273,20 +283,80 @@ function LiveOrderView({ token }: { token: string }) {
 
   const badge = statusBadge(order.status);
   const isPaid = order.payment_status === "Paid";
+  const isRefunded =
+    order.payment_status === "Refunded" || order.status === "Refunded";
   const messages = order.messages ?? [];
   const messagingOpen =
-    order.status !== "Completed" && order.status !== "Cancelled";
+    order.status !== "Completed" &&
+    order.status !== "Cancelled" &&
+    order.status !== "Refunded";
   const displayDeliveryDate =
     order.confirmed_delivery_date || order.requested_delivery_date;
+  const dispatchPhotoUrl = orderAttachmentSrc(order.dispatch_photo);
+  const hasDispatchDetails = Boolean(
+    order.dispatched_at &&
+      (order.dispatch_mode ||
+        order.dispatch_reference ||
+        order.dispatch_contact ||
+        order.dispatch_eta ||
+        dispatchPhotoUrl),
+  );
 
   return (
     <>
-      <JourneySteps current={isPaid ? 3 : 2} />
-      <div className="journey-heading">
+      <div className="print-only-receipt">
+        <div className="print-receipt-top">
+          <div>
+            <strong>ISLASOURCE SEAFOODS</strong>
+            <p>Bantayan Island, Cebu · Official Order Receipt</p>
+          </div>
+          <div className="print-receipt-meta">
+            <strong>{order.reference}</strong>
+            <p>Quote {order.quotation_reference}</p>
+          </div>
+        </div>
+        <div className="print-receipt-grid">
+          <div>
+            <span>Customer</span>
+            <strong>{order.customer_name}</strong>
+          </div>
+          <div>
+            <span>Destination</span>
+            <strong>{order.delivery_location}</strong>
+          </div>
+          <div>
+            <span>Payment status</span>
+            <strong>
+              {isRefunded
+                ? "Refunded"
+                : isPaid
+                  ? "Paid in full via PayMongo QR Ph"
+                  : order.payment_status}
+            </strong>
+          </div>
+          <div>
+            <span>Date</span>
+            <strong>
+              {formatDateTime(
+                order.refunded_at || order.paid_at || order.created_at,
+              )}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="no-print">
+        <JourneySteps current={isPaid ? 3 : 2} />
+      </div>
+      <div className="journey-heading no-print">
         <div>
           <span className="eyebrow">ISLASOURCE SEAFOODS · ORDER</span>
           <h1>
-            {isPaid ? "Your island order is underway." : "Complete full payment."}
+            {isRefunded
+              ? "Your order was refunded."
+              : isPaid
+                ? "Your island order is underway."
+                : "Complete full payment."}
           </h1>
           <p>
             {order.reference} <span className="inline-divider">/</span> Quote{" "}
@@ -303,7 +373,7 @@ function LiveOrderView({ token }: { token: string }) {
       <div className="quote-layout">
         <div>
           {isPaid && (
-            <section className="panel timeline-panel">
+            <section className="panel timeline-panel no-print">
               <h2>Order progress</h2>
               <ol className="order-timeline">
                 <li className="complete">
@@ -390,9 +460,65 @@ function LiveOrderView({ token }: { token: string }) {
             </section>
           )}
 
+          {hasDispatchDetails && (
+            <section
+              className="panel dispatch-pickup-card no-print"
+              style={{ marginTop: 23 }}
+            >
+              <div className="panel-heading">
+                <h2>Cargo &amp; pickup details</h2>
+                <span>{order.dispatch_mode || "Dispatched"}</span>
+              </div>
+              <div className="dispatch-meta-grid">
+                {order.dispatch_mode && (
+                  <div>
+                    <span>Delivery channel</span>
+                    <strong>{order.dispatch_mode}</strong>
+                  </div>
+                )}
+                {order.dispatch_reference && (
+                  <div>
+                    <span>Bus Body # / Waybill #</span>
+                    <strong>{order.dispatch_reference}</strong>
+                  </div>
+                )}
+                {order.dispatch_contact && (
+                  <div>
+                    <span>Contact #</span>
+                    <strong>{order.dispatch_contact}</strong>
+                  </div>
+                )}
+                {order.dispatch_eta && (
+                  <div>
+                    <span>ETA / Pickup Hub</span>
+                    <strong>{order.dispatch_eta}</strong>
+                  </div>
+                )}
+              </div>
+              {dispatchPhotoUrl && (
+                <div className="dispatch-photo-wrap">
+                  <a
+                    href={dispatchPhotoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dispatch-photo-link"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Uploaded runtime storage photo */}
+                    <img
+                      src={dispatchPhotoUrl}
+                      alt={`Packed cargo and ticket for ${order.reference}`}
+                      loading="lazy"
+                    />
+                    <span>View full cargo / ticket photo</span>
+                  </a>
+                </div>
+              )}
+            </section>
+          )}
+
           <section
             className="panel quotation-lines"
-            style={isPaid ? { marginTop: 23 } : undefined}
+            style={isPaid || hasDispatchDetails ? { marginTop: 23 } : undefined}
           >
             <div className="panel-heading">
               <h2>Your seafood order</h2>
@@ -433,7 +559,13 @@ function LiveOrderView({ token }: { token: string }) {
                 <span>{deliveryLabel(order.delivery_centavos)}</span>
               </div>
               <div className="grand-total">
-                <strong>{isPaid ? "Total paid (QR Ph)" : "Total amount due"}</strong>
+                <strong>
+                  {isRefunded
+                    ? "Total refunded"
+                    : isPaid
+                      ? "Total paid (QR Ph)"
+                      : "Total amount due"}
+                </strong>
                 <strong>{money(order.total_centavos)}</strong>
               </div>
             </div>
@@ -441,7 +573,7 @@ function LiveOrderView({ token }: { token: string }) {
 
           <section
             id="messages"
-            className="panel order-messages-panel"
+            className="panel order-messages-panel no-print"
             style={{ marginTop: 23 }}
           >
             <div className="panel-heading">
@@ -455,24 +587,44 @@ function LiveOrderView({ token }: { token: string }) {
             <div className="order-messages-body">
               {messages.length > 0 ? (
                 <div className="order-message-list">
-                  {messages.map((msg) => (
-                    <article
-                      key={msg.id}
-                      className={`order-message-card${msg.sender_type === "admin" ? " is-admin" : " is-customer"}`}
-                    >
-                      <header>
-                        <strong>
-                          {msg.sender_type === "admin"
-                            ? "IslaSource Seafoods"
-                            : `${msg.sender_name} (You)`}
-                        </strong>
-                        <time dateTime={msg.created_at}>
-                          {formatDateTime(msg.created_at)}
-                        </time>
-                      </header>
-                      <p>{msg.body}</p>
-                    </article>
-                  ))}
+                  {messages.map((msg) => {
+                    const attachmentUrl = orderAttachmentSrc(
+                      msg.attachment_path,
+                    );
+                    return (
+                      <article
+                        key={msg.id}
+                        className={`order-message-card${msg.sender_type === "admin" ? " is-admin" : " is-customer"}`}
+                      >
+                        <header>
+                          <strong>
+                            {msg.sender_type === "admin"
+                              ? "IslaSource Seafoods"
+                              : `${msg.sender_name} (You)`}
+                          </strong>
+                          <time dateTime={msg.created_at}>
+                            {formatDateTime(msg.created_at)}
+                          </time>
+                        </header>
+                        {msg.body && <p>{msg.body}</p>}
+                        {attachmentUrl && (
+                          <a
+                            href={attachmentUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="order-msg-attachment"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element -- Uploaded runtime storage photo */}
+                            <img
+                              src={attachmentUrl}
+                              alt="Message attachment"
+                              loading="lazy"
+                            />
+                          </a>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="order-messages-empty">
@@ -495,7 +647,7 @@ function LiveOrderView({ token }: { token: string }) {
                       id="guest-order-message"
                       rows={3}
                       maxLength={2000}
-                      required
+                      required={!messageFile}
                       disabled={sendingMessage}
                       value={messageBody}
                       onChange={(event) => {
@@ -505,6 +657,27 @@ function LiveOrderView({ token }: { token: string }) {
                       }}
                       placeholder="Write a follow-up question, packing note, or delivery landmark…"
                     />
+                  </div>
+                  <div className="msg-attach-row">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={sendingMessage}
+                      onChange={(event) => {
+                        setMessageFile(event.target.files?.[0] ?? null);
+                        if (messageError) setMessageError("");
+                        if (messageSentNotice) setMessageSentNotice(false);
+                      }}
+                    />
+                    {messageFile && (
+                      <button
+                        type="button"
+                        className="remove-button"
+                        onClick={() => setMessageFile(null)}
+                      >
+                        Remove photo ({messageFile.name})
+                      </button>
+                    )}
                   </div>
                   {messageError && (
                     <p className="form-error" role="alert">
@@ -521,7 +694,9 @@ function LiveOrderView({ token }: { token: string }) {
                   <button
                     type="submit"
                     className="button button-outline"
-                    disabled={sendingMessage || !messageBody.trim()}
+                    disabled={
+                      sendingMessage || (!messageBody.trim() && !messageFile)
+                    }
                   >
                     {sendingMessage ? "Sending…" : "Send message"}
                     {!sendingMessage && <Icon name="arrow" size={16} />}
@@ -536,13 +711,13 @@ function LiveOrderView({ token }: { token: string }) {
             </div>
           </section>
 
-          <p className="private-note">
+          <p className="private-note no-print">
             Keep this private link to check your payment receipt and live order
             progress anytime.
           </p>
         </div>
 
-        <aside className="panel deposit-summary">
+        <aside className="panel deposit-summary no-print">
           {order.status === "Awaiting Payment" && !isPaid && (
             <>
               <span className="eyebrow">PAY VIA QR PH</span>
@@ -652,6 +827,48 @@ function LiveOrderView({ token }: { token: string }) {
                     </p>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="button button-outline full-width"
+                  onClick={() => window.print()}
+                >
+                  Print / Save Official Receipt
+                </button>
+              </div>
+            </>
+          )}
+
+          {isRefunded && (
+            <>
+              <span className="eyebrow">PAYMENT REFUNDED</span>
+              <h2>This order was refunded.</h2>
+              <p>
+                {order.refund_reason
+                  ? `Reason: ${order.refund_reason}`
+                  : "Your payment was refunded before dispatch."}
+              </p>
+              <div className="deposit-amount">
+                <span>Refunded amount</span>
+                <strong>
+                  {money(order.paid_centavos || order.total_centavos)}
+                </strong>
+                <small>
+                  {order.refunded_at
+                    ? `Marked refunded on ${formatDateTime(order.refunded_at)}`
+                    : "Refund recorded"}
+                </small>
+              </div>
+              <div className="quote-action-stack">
+                <button
+                  type="button"
+                  className="button button-outline full-width"
+                  onClick={() => window.print()}
+                >
+                  Print / Save Refund Receipt
+                </button>
+                <ButtonLink href="/request-quote" arrow className="full-width">
+                  Start a new request
+                </ButtonLink>
               </div>
             </>
           )}

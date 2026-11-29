@@ -8,9 +8,11 @@ import { Badge } from "./ui/shared";
 export function ProductGalleryCarousel({
   slides,
   categoryBadge,
+  captionNote,
 }: {
   slides: CarouselSlide[];
   categoryBadge: string;
+  captionNote?: string;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
@@ -90,9 +92,10 @@ export function ProductGalleryCarousel({
         )}
 
         <span className="detail-image-note">
-          {hasMultiple
-            ? "Representative photos · exact catch confirmed in your quote"
-            : "Representative image · exact catch confirmed in your quote"}
+          {captionNote ??
+            (hasMultiple
+              ? "Representative photos · exact catch confirmed in your quote"
+              : "Representative image · exact catch confirmed in your quote")}
         </span>
       </div>
 

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -18,6 +18,7 @@ import { ProductCard } from "@/components/product-card";
 import { Icon } from "@/components/ui/icon";
 
 const runtimeSlug = "__runtime__";
+const getCachedProduct = cache((slug: string) => getPublicProduct(slug));
 
 export function generateStaticParams() {
   return [{ slug: runtimeSlug }];
@@ -32,7 +33,7 @@ export async function generateMetadata({
   if (slug === runtimeSlug) return {};
 
   try {
-    const product = await getPublicProduct(slug);
+    const product = await getCachedProduct(slug);
     const title = product.meta_title || product.name;
     const description = product.meta_description || product.description;
     const canonical =
@@ -91,7 +92,7 @@ async function ProductDetails({
   const { slug } = await params;
   let product: Product;
   try {
-    product = await getPublicProduct(slug);
+    product = await getCachedProduct(slug);
   } catch (error) {
     if (error instanceof PublicApiError && error.status === 404) notFound();
     return (

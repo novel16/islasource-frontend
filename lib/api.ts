@@ -10,6 +10,8 @@ export const apiEndpoints = {
   siteSettings: "/site-settings",
   seafood: "/seafood",
   seafoodDetail: (slug: string) => `/seafood/${encodeURIComponent(slug)}`,
+  blog: "/blog",
+  blogDetail: (slug: string) => `/blog/${encodeURIComponent(slug)}`,
   quoteRequests: "/quote-requests",
   quoteRequestSendCode: "/quote-requests/send-code",
   quoteRequestSchedule: (token: string) =>
@@ -55,7 +57,9 @@ export async function publicApiRequest<T>(
       redirect: "error",
       headers: {
         Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.body && !(init.body instanceof FormData)
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...init.headers,
       },
     });

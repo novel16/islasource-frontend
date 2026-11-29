@@ -37,7 +37,7 @@ const {
   siteImageSrc,
 } = require("../lib/site-settings.ts");
 const { isLiveQuoteToken } = require("../lib/quotations.ts");
-const { isLiveOrderToken } = require("../lib/orders.ts");
+const { isLiveOrderToken, orderAttachmentSrc } = require("../lib/orders.ts");
 
 assert.equal(validQuantity(0.5), true);
 assert.equal(validQuantity(1000), true);
@@ -246,6 +246,78 @@ const multiSlides = buildProductCarouselSlides({
 assert.equal(multiSlides.length, 8);
 assert.equal(multiSlides[0].src, "/images/dried-fish.jpg");
 assert.equal(multiSlides[1].alt, "Gahot");
+
+assert.match(
+  orderAttachmentSrc(
+    "/storage/order-messages/abcd1234abcd1234abcd1234abcd1234abcd1234.png",
+  ),
+  /\/storage\/order-messages\/abcd1234abcd1234abcd1234abcd1234abcd1234\.png$/,
+);
+assert.equal(orderAttachmentSrc("https://evil.example/a.png"), "");
+
+const productSlugPageSource = fs.readFileSync(
+  path.join(__dirname, "../app/seafood/[slug]/page.tsx"),
+  "utf8",
+);
+assert.equal(productSlugPageSource.includes("cache("), true);
+
+const orderViewSource = fs.readFileSync(
+  path.join(__dirname, "../components/order-view.tsx"),
+  "utf8",
+);
+assert.equal(orderViewSource.includes("window.print"), true);
+assert.equal(orderViewSource.includes("Refunded"), true);
+
+const {
+  BLOG_CATEGORIES,
+  buildBlogCarouselSlides,
+  splitStoryParagraphs,
+} = require("../lib/blog.ts");
+assert.equal(apiEndpoints.blog, "/blog");
+assert.equal(apiEndpoints.blogDetail("morning-catch"), "/blog/morning-catch");
+assert.equal(BLOG_CATEGORIES.includes("Fresh Catch"), true);
+assert.deepEqual(splitStoryParagraphs("First para.\n\n\nSecond para.\n"), [
+  "First para.",
+  "Second para.",
+]);
+const blogSlides = buildBlogCarouselSlides({
+  title: "Bangka Visit",
+  cover_image: "/images/crab.jpg",
+  cover_image_alt: "Cover",
+  gallery_images: Array.from({ length: 9 }, (_, i) => ({
+    image: `/storage/products/boat_${i}.jpg`,
+    image_alt: "",
+  })),
+});
+assert.equal(blogSlides.length, 8);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../components/site-footer.tsx"), "utf8")
+    .includes('href="/blog"'),
+  true,
+);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../components/site-header.tsx"), "utf8")
+    .includes('"/blog"'),
+  false,
+);
+assert.equal(
+  fs.existsSync(path.join(__dirname, "../app/blog/page.tsx")),
+  true,
+);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../app/blog/[slug]/page.tsx"), "utf8")
+    .includes("cache("),
+  true,
+);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../app/sitemap.ts"), "utf8")
+    .includes('"/blog"'),
+  true,
+);
 
 console.log(
   "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens.",

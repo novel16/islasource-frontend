@@ -56,6 +56,7 @@ export function SiteFooter() {
             <h3>Explore</h3>
             <Link href="/">Home</Link>
             <Link href="/seafood">Our seafood</Link>
+            <Link href="/blog">Island blog</Link>
             <Link href="/about">About us</Link>
             <Link href="/how-it-works">How it works</Link>
           </div>

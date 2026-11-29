@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getPublicBlogPosts } from "@/lib/blog";
 import { getPublicProducts } from "@/lib/products";
 import { siteUrl } from "@/lib/seo";
 
@@ -6,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     "",
     "/seafood",
+    "/blog",
     "/how-it-works",
     "/about",
     "/terms",
@@ -30,6 +32,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   } catch {
     // Keep the public pages in the sitemap if the catalog API is unavailable.
+  }
+
+  try {
+    const { data: posts } = await getPublicBlogPosts({ perPage: 100 });
+    for (const post of posts) {
+      entries.push({
+        url: `${siteUrl}/blog/${post.slug}`,
+        lastModified: post.updated_at,
+        changeFrequency: "weekly",
+        priority: 0.65,
+      });
+    }
+  } catch {
+    // Keep the public pages in the sitemap if the blog API is unavailable.
   }
 
   return entries;
