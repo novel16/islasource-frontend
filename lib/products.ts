@@ -23,6 +23,32 @@ export type CarouselSlide = {
   alt: string;
 };
 
+export type PublicProductReview = {
+  id: number;
+  masked_author: string;
+  item_rating: number;
+  service_rating: number;
+  packing_rating: number;
+  comment: string;
+  photo_path: string;
+  admin_reply: string;
+  published_at: string | null;
+};
+
+export type PublicProductReviewsMeta = {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+};
+
+export type PublicProductReviewPage = {
+  data: PublicProductReview[];
+  meta: PublicProductReviewsMeta;
+};
+
+export const PUBLIC_REVIEWS_PER_PAGE = 5;
+
 export type Product = {
   id: number;
   name: string;
@@ -38,6 +64,12 @@ export type Product = {
   image: string;
   image_alt: string;
   gallery_images?: ProductGalleryItem[];
+  reviews_count?: number;
+  rating_avg?: number | null;
+  service_rating_avg?: number | null;
+  packing_rating_avg?: number | null;
+  reviews?: PublicProductReview[];
+  reviews_meta?: PublicProductReviewsMeta;
   og_image: string;
   canonical_url: string;
   indexable: boolean;
@@ -108,6 +140,37 @@ export function productImageSrc(path: string): string {
   return "/images/squid.jpg";
 }
 
+export function formatRatingStars(rating: number): string {
+  const filled = Math.max(0, Math.min(5, Math.round(rating)));
+  return "★".repeat(filled) + "☆".repeat(5 - filled);
+}
+
+export function visibleReviewPages(
+  current: number,
+  last: number,
+): (number | "...")[] {
+  if (last <= 7) {
+    return Array.from({ length: Math.max(1, last) }, (_, idx) => idx + 1);
+  }
+  const picks = Array.from(
+    new Set(
+      [1, current - 1, current, current + 1, last].filter(
+        (n) => n >= 1 && n <= last,
+      ),
+    ),
+  ).sort((a, b) => a - b);
+
+  const out: (number | "...")[] = [];
+  for (const page of picks) {
+    const prev = out[out.length - 1];
+    if (typeof prev === "number" && page - prev > 1) {
+      out.push("...");
+    }
+    out.push(page);
+  }
+  return out;
+}
+
 export function buildProductCarouselSlides(
   product: Pick<Product, "name" | "image" | "image_alt" | "gallery_images">,
 ): CarouselSlide[] {
@@ -151,6 +214,21 @@ export async function getPublicProduct(slug: string): Promise<Product> {
     apiEndpoints.seafoodDetail(slug),
   );
   return result.data;
+}
+
+export async function getPublicProductReviews(
+  slug: string,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<PublicProductReviewPage> {
+  const query = new URLSearchParams({
+    page: String(Math.max(1, Math.trunc(page))),
+    per_page: String(PUBLIC_REVIEWS_PER_PAGE),
+  });
+  return publicApiRequest<PublicProductReviewPage>(
+    `${apiEndpoints.seafoodReviews(slug)}?${query.toString()}`,
+    signal ? { signal } : {},
+  );
 }
 
 export async function sendGuestQuoteCode(

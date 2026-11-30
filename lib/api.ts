@@ -10,6 +10,8 @@ export const apiEndpoints = {
   siteSettings: "/site-settings",
   seafood: "/seafood",
   seafoodDetail: (slug: string) => `/seafood/${encodeURIComponent(slug)}`,
+  seafoodReviews: (slug: string) =>
+    `/seafood/${encodeURIComponent(slug)}/reviews`,
   blog: "/blog",
   blogDetail: (slug: string) => `/blog/${encodeURIComponent(slug)}`,
   quoteRequests: "/quote-requests",
@@ -30,6 +32,10 @@ export const apiEndpoints = {
     `/orders/${encodeURIComponent(token)}/verify-payment`,
   orderMessages: (token: string) =>
     `/orders/${encodeURIComponent(token)}/messages`,
+  orderReceive: (token: string) =>
+    `/orders/${encodeURIComponent(token)}/receive`,
+  orderReview: (token: string) =>
+    `/orders/${encodeURIComponent(token)}/review`,
 } as const;
 
 export class PublicApiError extends Error {

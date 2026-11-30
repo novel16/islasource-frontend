@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import {
   buildProductCarouselSlides,
+  formatRatingStars,
   getPublicProduct,
   getPublicProducts,
   productImageSrc,
@@ -14,6 +15,7 @@ import { pageMetadata, siteUrl } from "@/lib/seo";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { ProductGalleryCarousel } from "@/components/product-gallery-carousel";
 import { ProductRequest } from "@/components/product-request";
+import { ProductReviews } from "@/components/product-reviews";
 import { ProductCard } from "@/components/product-card";
 import { Icon } from "@/components/ui/icon";
 
@@ -132,6 +134,20 @@ async function ProductDetails({
         <div className="product-detail-copy">
           <Eyebrow>{product.category.toUpperCase()} · ISLAND SELECTION</Eyebrow>
           <h1>{product.name}</h1>
+          {(product.reviews_count ?? 0) > 0 && product.rating_avg != null && (
+            <div className="product-detail-rating">
+              <span className="rating-stars-pill">
+                <span className="rating-star">
+                  {formatRatingStars(Number(product.rating_avg))}
+                </span>{" "}
+                <strong>{Number(product.rating_avg).toFixed(1)}</strong> / 5.0
+              </span>
+              <span>
+                {product.reviews_count} verified buyer{" "}
+                {product.reviews_count === 1 ? "review" : "reviews"}
+              </span>
+            </div>
+          )}
           <p className="product-description">{product.description}</p>
           <div className="product-price-note">
             <strong>Price on request</strong>
@@ -165,6 +181,14 @@ async function ProductDetails({
           </p>
         </div>
       </div>
+      <ProductReviews
+        slug={product.slug}
+        initialReviews={product.reviews ?? []}
+        initialMeta={product.reviews_meta}
+        ratingAvg={product.rating_avg ?? null}
+        serviceRatingAvg={product.service_rating_avg ?? null}
+        packingRatingAvg={product.packing_rating_avg ?? null}
+      />
       {related.length > 0 && (
         <section className="related-products">
           <div className="section-heading">

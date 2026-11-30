@@ -319,6 +319,61 @@ assert.equal(
   true,
 );
 
+const {
+  confirmOrderReceived,
+  submitPublicOrderReview,
+} = require("../lib/orders.ts");
+const {
+  formatRatingStars,
+  getPublicProductReviews,
+  visibleReviewPages,
+} = require("../lib/products.ts");
+assert.equal(apiEndpoints.orderReceive("tok"), "/orders/tok/receive");
+assert.equal(apiEndpoints.orderReview("tok"), "/orders/tok/review");
+assert.equal(
+  apiEndpoints.seafoodReviews("gahot-dried-fish"),
+  "/seafood/gahot-dried-fish/reviews",
+);
+assert.equal(typeof confirmOrderReceived, "function");
+assert.equal(typeof submitPublicOrderReview, "function");
+assert.equal(typeof getPublicProductReviews, "function");
+assert.equal(orderAttachmentSrc("/images/squid.jpg"), "/images/squid.jpg");
+assert.deepEqual(visibleReviewPages(5, 12), [1, "...", 4, 5, 6, "...", 12]);
+assert.match(
+  orderAttachmentSrc(
+    "/storage/order-reviews/abcd1234abcd1234abcd1234abcd1234abcd1234.png",
+  ),
+  /\/storage\/order-reviews\/abcd1234abcd1234abcd1234abcd1234abcd1234\.png$/,
+);
+assert.equal(formatRatingStars(4.8), "★★★★★");
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../components/order-view.tsx"), "utf8")
+    .includes("Confirm Order Received"),
+  true,
+);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../components/product-card.tsx"), "utf8")
+    .includes("reviews_count"),
+  true,
+);
+assert.equal(
+  fs
+    .readFileSync(
+      path.join(__dirname, "../components/product-reviews.tsx"),
+      "utf8",
+    )
+    .includes("Verified buyer reviews"),
+  true,
+);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../app/globals.css"), "utf8")
+    .includes(".verified-reviews-list"),
+  true,
+);
+
 console.log(
   "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens.",
 );

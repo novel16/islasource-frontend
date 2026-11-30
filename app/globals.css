@@ -3941,6 +3941,328 @@ em {
   flex-wrap: wrap;
 }
 
+.rating-star {
+  color: #c97a2b;
+}
+.product-card-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.product-card-rating strong {
+  color: var(--pine);
+  font-weight: 600;
+}
+.product-detail-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 16px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rating-stars-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--mint-light);
+  border: 1px solid #d5e0cd;
+  color: var(--pine);
+}
+.verified-reviews-section {
+  padding-top: 76px;
+}
+.review-breakdown-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.review-breakdown-strip > span {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.verified-reviews-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  transition: opacity 0.2s ease;
+}
+.verified-reviews-list.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.reviews-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.reviews-pagination-summary {
+  font-size: 11px;
+  color: var(--muted);
+}
+.reviews-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reviews-pagination-controls > .button {
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 11px;
+}
+.reviews-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.reviews-page-numbers > button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--pine);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+.reviews-page-numbers > button:hover:not(.is-active):not(:disabled) {
+  background: var(--mint-light);
+  border-color: #bcc8bc;
+}
+.reviews-page-numbers > button.is-active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--cream);
+}
+.reviews-page-gap {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.verified-review-photo-row {
+  padding-top: 2px;
+}
+.verified-review-photo-btn {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--cream);
+  width: 112px;
+  height: 92px;
+  display: inline-block;
+  cursor: zoom-in;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease;
+}
+.verified-review-photo-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--pine);
+}
+.verified-review-photo-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.review-lightbox-card {
+  max-width: 680px;
+  width: 100%;
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 14px;
+}
+.review-lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+}
+.review-lightbox-header > .button {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 11px;
+}
+.review-lightbox-card > img {
+  width: 100%;
+  max-height: 74vh;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #f2f1eb;
+}
+.verified-review-card {
+  padding: 22px 24px;
+  display: grid;
+  gap: 10px;
+}
+.verified-review-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.verified-review-top time {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.verified-order-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mint-light);
+  color: #3f6a46;
+  font-size: 10px;
+  font-weight: 600;
+}
+.verified-review-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.verified-review-comment {
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--pine);
+}
+.verified-review-reply {
+  padding: 12px 14px;
+  border-left: 3px solid var(--pine);
+  background: var(--mint-light);
+  border-radius: 5px;
+  font-size: 11.5px;
+}
+.verified-review-reply p {
+  margin-top: 4px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.order-review-form-card {
+  border-color: var(--pine);
+}
+.order-review-form {
+  padding: 24px 28px;
+  display: grid;
+  gap: 18px;
+}
+.review-step-group {
+  display: grid;
+  gap: 10px;
+}
+.review-step-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.star-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--cream);
+  font-size: 12px;
+}
+.review-service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .review-service-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.star-picker-card {
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--cream);
+  display: grid;
+  gap: 4px;
+}
+.star-picker-card strong {
+  font-size: 12px;
+}
+.star-picker-card small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.star-buttons {
+  display: flex;
+  gap: 4px;
+}
+.star-buttons button {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 20px;
+  line-height: 1;
+  color: #9ba599;
+  cursor: pointer;
+}
+.star-buttons button.is-lit {
+  color: #c97a2b;
+}
+
+.receive-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 34, 29, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.receive-modal-card {
+  max-width: 460px;
+  width: 100%;
+  padding: 26px 28px;
+}
+.receive-modal-card h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+.receive-modal-card > p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.receive-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 @media print {
   header,
   footer,

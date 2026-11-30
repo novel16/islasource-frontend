@@ -5,11 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { deliveryLabel, money } from "@/lib/basket";
 import {
+  confirmOrderReceived,
   getPublicOrder,
   isLiveOrderToken,
   orderAttachmentSrc,
   sendPublicOrderMessage,
   startOrderQrPhCheckout,
+  submitPublicOrderReview,
   verifyOrderPayment,
   type PublicOrder,
   type PublicOrderMessage,
@@ -125,6 +127,18 @@ function LiveOrderView({ token }: { token: string }) {
   const [messageError, setMessageError] = useState("");
   const [messageSentNotice, setMessageSentNotice] = useState(false);
 
+  const [showReceiveModal, setShowReceiveModal] = useState(false);
+  const [receiveGuardChecked, setReceiveGuardChecked] = useState(false);
+  const [confirmingReceive, setConfirmingReceive] = useState(false);
+
+  const [itemRatings, setItemRatings] = useState<Record<number, number>>({});
+  const [serviceRating, setServiceRating] = useState(5);
+  const [packingRating, setPackingRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewPhoto, setReviewPhoto] = useState<File | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+
   useEffect(() => {
     const controller = new AbortController();
     const shouldVerify = paymentParam === "success";
@@ -239,6 +253,54 @@ function LiveOrderView({ token }: { token: string }) {
       );
     } finally {
       setSendingMessage(false);
+    }
+  }
+
+  async function handleConfirmOrderReceived() {
+    if (!order || !receiveGuardChecked || confirmingReceive) return;
+    setConfirmingReceive(true);
+    setActionError("");
+    try {
+      const updated = await confirmOrderReceived(token);
+      setOrder(updated);
+      setShowReceiveModal(false);
+    } catch (err) {
+      setActionError(
+        err instanceof PublicApiError
+          ? Object.values(err.errors).flat()[0] || err.message
+          : "We couldn’t confirm order receipt right now. Please try again.",
+      );
+    } finally {
+      setConfirmingReceive(false);
+    }
+  }
+
+  async function handleSubmitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!order || submittingReview || reviewComment.trim().length < 3) return;
+    setSubmittingReview(true);
+    setReviewError("");
+    try {
+      const created = await submitPublicOrderReview(token, {
+        service_rating: serviceRating,
+        packing_rating: packingRating,
+        comment: reviewComment,
+        items: order.items.map((line) => ({
+          quotation_item_id: line.id,
+          rating: itemRatings[line.id] ?? 5,
+        })),
+        photo: reviewPhoto,
+      });
+      setOrder({ ...order, review: created });
+      setReviewPhoto(null);
+    } catch (err) {
+      setReviewError(
+        err instanceof PublicApiError
+          ? Object.values(err.errors).flat()[0] || err.message
+          : "We couldn’t submit your review right now. Please try again.",
+      );
+    } finally {
+      setSubmittingReview(false);
     }
   }
 
@@ -516,9 +578,220 @@ function LiveOrderView({ token }: { token: string }) {
             </section>
           )}
 
+          {order.status === "Completed" && !order.review && (
+            <section
+              id="review"
+              className="panel order-review-form-card no-print"
+              style={{ marginTop: 23 }}
+            >
+              <div className="panel-heading">
+                <div>
+                  <span className="eyebrow">VERIFIED ISLAND ORDER REVIEW</span>
+                  <h2 style={{ marginTop: 4 }}>
+                    How was your seafood &amp; service?
+                  </h2>
+                </div>
+                <span>1 review per order</span>
+              </div>
+              <form
+                className="order-review-form"
+                onSubmit={(event) => void handleSubmitReview(event)}
+              >
+                <p className="small-note" style={{ marginTop: 0 }}>
+                  Public display name will appear as{" "}
+                  <strong>
+                    {order.masked_author_preview || order.customer_name}
+                  </strong>{" "}
+                  once approved by IslaSource Seafoods.
+                </p>
+
+                <div className="review-step-group">
+                  <span className="review-step-label">
+                    1. Rate each seafood item in your order
+                  </span>
+                  {order.items.map((line) => {
+                    const currentVal = itemRatings[line.id] ?? 5;
+                    return (
+                      <div key={line.id} className="star-picker-row">
+                        <strong>
+                          {line.product_name} ({formatQuantity(line.quantity)}{" "}
+                          {line.unit})
+                        </strong>
+                        <div
+                          className="star-buttons"
+                          role="group"
+                          aria-label={`Rate ${line.product_name}`}
+                        >
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              aria-label={`${star} stars`}
+                              className={star <= currentVal ? "is-lit" : ""}
+                              onClick={() =>
+                                setItemRatings((cur) => ({
+                                  ...cur,
+                                  [line.id]: star,
+                                }))
+                              }
+                            >
+                              {star <= currentVal ? "★" : "☆"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="review-service-grid">
+                  <div className="star-picker-card">
+                    <strong>Customer Service &amp; Quoting</strong>
+                    <small>Speed &amp; clarity of quote updates</small>
+                    <div
+                      className="star-buttons"
+                      role="group"
+                      aria-label="Rate customer service"
+                    >
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          aria-label={`${star} stars for service`}
+                          className={star <= serviceRating ? "is-lit" : ""}
+                          onClick={() => setServiceRating(star)}
+                        >
+                          {star <= serviceRating ? "★" : "☆"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="star-picker-card">
+                    <strong>Ice Packing &amp; Cargo Handling</strong>
+                    <small>Styrofoam seal &amp; bus/hub handoff</small>
+                    <div
+                      className="star-buttons"
+                      role="group"
+                      aria-label="Rate packing and delivery"
+                    >
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          aria-label={`${star} stars for packing`}
+                          className={star <= packingRating ? "is-lit" : ""}
+                          onClick={() => setPackingRating(star)}
+                        >
+                          {star <= packingRating ? "★" : "☆"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="order-review-comment">
+                    Your feedback / comment *
+                  </label>
+                  <textarea
+                    id="order-review-comment"
+                    rows={3}
+                    required
+                    minLength={3}
+                    maxLength={2000}
+                    disabled={submittingReview}
+                    value={reviewComment}
+                    onChange={(event) => {
+                      setReviewComment(event.target.value);
+                      if (reviewError) setReviewError("");
+                    }}
+                    placeholder="Kumusta ang lasa, bilad, o pagkaka-pack sa styro? Share your experience…"
+                  />
+                </div>
+
+                <div className="msg-attach-row">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={submittingReview}
+                    onChange={(event) => {
+                      setReviewPhoto(event.target.files?.[0] ?? null);
+                      if (reviewError) setReviewError("");
+                    }}
+                  />
+                  {reviewPhoto && (
+                    <button
+                      type="button"
+                      className="remove-button"
+                      onClick={() => setReviewPhoto(null)}
+                    >
+                      Remove photo ({reviewPhoto.name})
+                    </button>
+                  )}
+                </div>
+
+                {reviewError && (
+                  <p className="form-error" role="alert">
+                    {reviewError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="button button-primary"
+                  disabled={submittingReview || reviewComment.trim().length < 3}
+                >
+                  {submittingReview
+                    ? "Submitting review…"
+                    : "Submit verified review"}
+                  {!submittingReview && <Icon name="arrow" size={16} />}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {order.review && (
+            <section
+              className="panel order-review-submitted no-print"
+              style={{ marginTop: 23 }}
+            >
+              <div className="panel-heading">
+                <h2>Your verified review</h2>
+                <span>
+                  {order.review.status === "Published"
+                    ? "Published on catalog"
+                    : "Submitted · Pending approval"}
+                </span>
+              </div>
+              <div className="order-messages-body">
+                <p style={{ fontSize: 12.5, lineHeight: 1.75 }}>
+                  “{order.review.comment}”
+                </p>
+                <p className="small-note">
+                  Service: {order.review.service_rating}★ · Packing:{" "}
+                  {order.review.packing_rating}★ · Displayed as{" "}
+                  <strong>{order.review.masked_author}</strong>
+                </p>
+                {order.review.admin_reply && (
+                  <div
+                    className="verified-review-reply"
+                    style={{ marginTop: 12 }}
+                  >
+                    <strong>IslaSource Seafoods replied:</strong>
+                    <p>{order.review.admin_reply}</p>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
           <section
             className="panel quotation-lines"
-            style={isPaid || hasDispatchDetails ? { marginTop: 23 } : undefined}
+            style={
+              isPaid || hasDispatchDetails || order.status === "Completed"
+                ? { marginTop: 23 }
+                : undefined
+            }
           >
             <div className="panel-heading">
               <h2>Your seafood order</h2>
@@ -827,6 +1100,25 @@ function LiveOrderView({ token }: { token: string }) {
                     </p>
                   </div>
                 </div>
+                {order.status === "Dispatched" && (
+                  <>
+                    <button
+                      type="button"
+                      className="button button-primary full-width"
+                      onClick={() => {
+                        setReceiveGuardChecked(false);
+                        setActionError("");
+                        setShowReceiveModal(true);
+                      }}
+                    >
+                      ✓ Confirm Order Received
+                    </button>
+                    <p className="small-note">
+                      Have an issue within 2 hours of pickup? Message us with a
+                      photo before confirming receipt.
+                    </p>
+                  </>
+                )}
                 <button
                   type="button"
                   className="button button-outline full-width"
@@ -890,6 +1182,61 @@ function LiveOrderView({ token }: { token: string }) {
           )}
         </aside>
       </div>
+
+      {showReceiveModal && (
+        <div
+          className="receive-modal-backdrop no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="receive-modal-title"
+        >
+          <div className="panel receive-modal-card">
+            <h2 id="receive-modal-title">Confirm order received?</h2>
+            <p>
+              You are marking <strong>{order.reference}</strong> as{" "}
+              <strong>Delivered &amp; Completed</strong>. IslaSource Seafoods
+              will be notified by email immediately.
+            </p>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={receiveGuardChecked}
+                disabled={confirmingReceive}
+                onChange={(event) =>
+                  setReceiveGuardChecked(event.target.checked)
+                }
+              />
+              <span>
+                Kumpirmado na nakuha at na-check ko na nang maayos ang aking
+                seafood order (magsasara na ang order chat pagkatapos nito).
+              </span>
+            </label>
+            {actionError && (
+              <p className="form-error" role="alert">
+                {actionError}
+              </p>
+            )}
+            <div className="receive-modal-actions">
+              <button
+                type="button"
+                className="button button-outline"
+                disabled={confirmingReceive}
+                onClick={() => setShowReceiveModal(false)}
+              >
+                Not yet
+              </button>
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={!receiveGuardChecked || confirmingReceive}
+                onClick={() => void handleConfirmOrderReceived()}
+              >
+                {confirmingReceive ? "Confirming…" : "Confirm received"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

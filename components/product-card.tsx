@@ -6,6 +6,9 @@ import { Icon } from "./ui/icon";
 
 export function ProductCard({ product }: { product: Product }) {
   const image = productImageSrc(product.image);
+  const reviewsCount = product.reviews_count ?? 0;
+  const hasRating = reviewsCount > 0 && product.rating_avg != null;
+
   return (
     <article className="product-card">
       <Link
@@ -39,6 +42,18 @@ export function ProductCard({ product }: { product: Product }) {
         <h3>
           <Link href={`/seafood/${product.slug}`}>{product.name}</Link>
         </h3>
+        {hasRating && (
+          <div
+            className="product-card-rating"
+            aria-label={`Rated ${Number(product.rating_avg).toFixed(1)} out of 5 from ${reviewsCount} verified reviews`}
+          >
+            <span className="rating-star">★</span>
+            <strong>{Number(product.rating_avg).toFixed(1)}</strong>
+            <span>
+              ({reviewsCount} {reviewsCount === 1 ? "review" : "reviews"})
+            </span>
+          </div>
+        )}
         <div className="product-card-bottom">
           <span>Price on request</span>
           <Link
