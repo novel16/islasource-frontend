@@ -8,6 +8,7 @@ export const API_V1_URL = `${API_BASE_URL}/api/v1`;
 
 export const apiEndpoints = {
   siteSettings: "/site-settings",
+  assistantChat: "/assistant/chat",
   seafood: "/seafood",
   seafoodDetail: (slug: string) => `/seafood/${encodeURIComponent(slug)}`,
   seafoodReviews: (slug: string) =>

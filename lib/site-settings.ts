@@ -30,6 +30,7 @@ export type PublicSiteSettings = {
   business_address: string;
   island_min_kg: number;
   cebu_min_kg: number;
+  ai_assistant_enabled: boolean;
   homepage: HomepageSettings;
   terms_sections: TermsSection[];
 };
@@ -59,6 +60,7 @@ export const defaultPublicSiteSettings: PublicSiteSettings = {
   business_address: "Baod, Bantayan, Cebu, Philippines",
   island_min_kg: 3,
   cebu_min_kg: 5,
+  ai_assistant_enabled: true,
   homepage: {
     advisory_enabled: false,
     advisory_text: "",

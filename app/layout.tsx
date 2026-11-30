@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AiAssistantWidget } from "@/components/ai-assistant-widget";
 import { BasketProvider } from "@/components/basket-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -30,6 +31,7 @@ export default function RootLayout({
           <SiteHeader />
           <main id="main-content">{children}</main>
           <SiteFooter />
+          <AiAssistantWidget />
         </BasketProvider>
       </body>
     </html>

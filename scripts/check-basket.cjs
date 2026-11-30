@@ -374,6 +374,51 @@ assert.equal(
   true,
 );
 
+const {
+  INITIAL_ASSISTANT_MESSAGE,
+  extractInternalStorefrontLinks,
+  parseAssistantState,
+  sendAssistantMessage,
+} = require("../lib/assistant.ts");
+assert.equal(apiEndpoints.assistantChat, "/assistant/chat");
+assert.equal(defaultPublicSiteSettings.ai_assistant_enabled, true);
+assert.equal(typeof sendAssistantMessage, "function");
+assert.equal(INITIAL_ASSISTANT_MESSAGE.text.includes("AI assistant"), true);
+assert.deepEqual(
+  extractInternalStorefrontLinks(
+    "Check /seafood/labtingaw-danggit or /request-quote and ignore https://evil.example/x or /orders/secret",
+  ),
+  [
+    { href: "/seafood/labtingaw-danggit", label: "View labtingaw-danggit" },
+    { href: "/request-quote", label: "Request a quote" },
+  ],
+);
+const parsedChat = parseAssistantState(
+  JSON.stringify({
+    interactionId: "v1_abc",
+    sessionToken: "t".repeat(64),
+    open: true,
+    messages: [{ id: "m1", role: "user", text: "Hello" }],
+  }),
+);
+assert.equal(parsedChat.interactionId, "v1_abc");
+assert.equal(parsedChat.messages.length, 1);
+assert.equal(parseAssistantState("corrupted-json").messages.length, 1);
+
+const assistantWidgetSource = fs.readFileSync(
+  path.join(__dirname, "../components/ai-assistant-widget.tsx"),
+  "utf8",
+);
+assert.equal(assistantWidgetSource.includes("Ask IslaSource AI"), true);
+assert.equal(assistantWidgetSource.includes("IslaSource AI"), true);
+assert.equal(assistantWidgetSource.includes("<textarea"), true);
+assert.equal(
+  fs
+    .readFileSync(path.join(__dirname, "../app/layout.tsx"), "utf8")
+    .includes("AiAssistantWidget"),
+  true,
+);
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant.",
 );
