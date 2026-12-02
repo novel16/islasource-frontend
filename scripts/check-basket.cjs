@@ -26,7 +26,12 @@ const {
   money,
   parseBasket,
 } = require("../lib/basket.ts");
-const { API_BASE_URL, API_V1_URL, apiEndpoints } = require("../lib/api.ts");
+const {
+  API_BASE_URL,
+  API_V1_URL,
+  apiEndpoints,
+  buildPublicFetchOptions,
+} = require("../lib/api.ts");
 const {
   PUBLIC_CATALOG_PER_PAGE,
   buildProductCarouselSlides,
@@ -419,6 +424,34 @@ assert.equal(
   true,
 );
 
+const privateFetch = buildPublicFetchOptions({ method: "GET" });
+assert.equal(privateFetch.cache, "no-store");
+assert.equal(privateFetch.next, undefined);
+
+const cachedServerFetch = buildPublicFetchOptions({
+  method: "GET",
+  revalidate: 60,
+});
+assert.equal(cachedServerFetch.cache, undefined);
+assert.deepEqual(cachedServerFetch.next, { revalidate: 60 });
+
+const mutationFetch = buildPublicFetchOptions({
+  method: "POST",
+  revalidate: 60,
+  next: { revalidate: 60 },
+  body: "{}",
+});
+assert.equal(mutationFetch.cache, "no-store");
+assert.equal(mutationFetch.next, undefined);
+
+const conflictingGetFetch = buildPublicFetchOptions({
+  method: "GET",
+  cache: "no-store",
+  revalidate: 60,
+});
+assert.equal(conflictingGetFetch.cache, undefined);
+assert.deepEqual(conflictingGetFetch.next, { revalidate: 60 });
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options.",
 );

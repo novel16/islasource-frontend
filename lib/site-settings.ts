@@ -157,7 +157,7 @@ export async function getPublicSiteSettings(
   try {
     const result = await publicApiRequest<{ data: PublicSiteSettings }>(
       apiEndpoints.siteSettings,
-      signal ? { signal } : {},
+      signal ? { signal, revalidate: 60 } : { revalidate: 60 },
     );
     return result.data;
   } catch {

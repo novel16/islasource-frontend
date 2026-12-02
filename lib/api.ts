@@ -50,26 +50,54 @@ export class PublicApiError extends Error {
   }
 }
 
+export type PublicApiRequestInit = RequestInit & {
+  revalidate?: number;
+  next?: { revalidate?: number | false; tags?: string[] };
+};
+
+export function buildPublicFetchOptions(
+  init: PublicApiRequestInit = {},
+): RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } {
+  const { revalidate, cache: _ignoredCache, next, headers, ...rest } = init;
+  void _ignoredCache;
+  const method = (rest.method ?? "GET").toUpperCase();
+  const isServer = typeof window === "undefined";
+  const allowCache =
+    method === "GET" && typeof revalidate === "number" && revalidate > 0;
+
+  const ssrKey =
+    isServer && typeof process !== "undefined"
+      ? process.env.INTERNAL_SSR_KEY?.trim()
+      : "";
+
+  return {
+    ...rest,
+    credentials: "omit",
+    ...(allowCache
+      ? isServer
+        ? { next: { ...next, revalidate } }
+        : { cache: "default" as RequestCache }
+      : { cache: "no-store" as RequestCache }),
+    redirect: "error",
+    headers: {
+      Accept: "application/json",
+      ...(rest.body && !(rest.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...(ssrKey ? { "X-IslaSource-SSR-Key": ssrKey } : {}),
+      ...headers,
+    },
+  };
+}
+
 export async function publicApiRequest<T>(
   path: string,
-  init: RequestInit = {},
+  init: PublicApiRequestInit = {},
   networkError = "We couldn’t connect to the seafood catalog. Please try again shortly.",
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_V1_URL}${path}`, {
-      ...init,
-      credentials: "omit",
-      cache: "no-store",
-      redirect: "error",
-      headers: {
-        Accept: "application/json",
-        ...(init.body && !(init.body instanceof FormData)
-          ? { "Content-Type": "application/json" }
-          : {}),
-        ...init.headers,
-      },
-    });
+    response = await fetch(`${API_V1_URL}${path}`, buildPublicFetchOptions(init));
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
     throw new PublicApiError(0, networkError);

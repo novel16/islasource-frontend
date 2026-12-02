@@ -201,17 +201,22 @@ export async function getPublicProducts(
       Math.min(100, Math.max(1, options.perPage ?? PUBLIC_CATALOG_PER_PAGE)),
     ),
   });
-  if (options.search?.trim()) query.set("search", options.search.trim());
+  const hasSearch = Boolean(options.search?.trim());
+  if (hasSearch) query.set("search", options.search!.trim());
   if (options.category) query.set("category", options.category);
   return publicApiRequest<ProductPage>(
     `${apiEndpoints.seafood}?${query.toString()}`,
-    options.signal ? { signal: options.signal } : {},
+    {
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(!hasSearch ? { revalidate: 60 } : {}),
+    },
   );
 }
 
 export async function getPublicProduct(slug: string): Promise<Product> {
   const result = await publicApiRequest<{ data: Product }>(
     apiEndpoints.seafoodDetail(slug),
+    { revalidate: 60 },
   );
   return result.data;
 }
@@ -227,7 +232,7 @@ export async function getPublicProductReviews(
   });
   return publicApiRequest<PublicProductReviewPage>(
     `${apiEndpoints.seafoodReviews(slug)}?${query.toString()}`,
-    signal ? { signal } : {},
+    signal ? { signal, revalidate: 30 } : { revalidate: 30 },
   );
 }
 

@@ -91,12 +91,16 @@ export async function getPublicBlogPosts(
       Math.min(100, Math.max(1, options.perPage ?? PUBLIC_BLOG_PER_PAGE)),
     ),
   });
-  if (options.search?.trim()) query.set("search", options.search.trim());
+  const hasSearch = Boolean(options.search?.trim());
+  if (hasSearch) query.set("search", options.search!.trim());
   if (options.category) query.set("category", options.category);
 
   return publicApiRequest<PublicBlogPage>(
     `${apiEndpoints.blog}?${query.toString()}`,
-    options.signal ? { signal: options.signal } : {},
+    {
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(!hasSearch ? { revalidate: 60 } : {}),
+    },
     "We couldn’t connect to the island blog right now. Please try again shortly.",
   );
 }
@@ -106,7 +110,7 @@ export async function getPublicBlogPost(
 ): Promise<PublicBlogPostDetail> {
   const result = await publicApiRequest<{ data: PublicBlogPostDetail }>(
     apiEndpoints.blogDetail(slug),
-    {},
+    { revalidate: 60 },
     "We couldn’t open this island story right now. Please try again shortly.",
   );
   return result.data;
