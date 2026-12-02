@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Catalog } from "@/components/catalog";
+import { JsonLd } from "@/components/json-ld";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import {
   getPublicProducts,
@@ -8,6 +9,10 @@ import {
   type ProductPage,
 } from "@/lib/products";
 import { pageMetadata } from "@/lib/seo";
+import {
+  breadcrumbSchema,
+  catalogCollectionSchema,
+} from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
   "Our seafood",
@@ -70,5 +75,18 @@ async function PublishedCatalog() {
       </div>
     );
   }
-  return <Catalog initialCatalog={catalogPage} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Our seafood", path: "/seafood" },
+          ]),
+          catalogCollectionSchema(catalogPage.data, catalogPage.meta.total),
+        ]}
+      />
+      <Catalog initialCatalog={catalogPage} />
+    </>
+  );
 }

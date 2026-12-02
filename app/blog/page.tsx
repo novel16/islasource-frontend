@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { BlogFeed } from "@/components/blog-feed";
+import { JsonLd } from "@/components/json-ld";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import {
   getPublicBlogPosts,
@@ -8,6 +9,10 @@ import {
   type PublicBlogPage,
 } from "@/lib/blog";
 import { pageMetadata } from "@/lib/seo";
+import {
+  blogCollectionSchema,
+  breadcrumbSchema,
+} from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
   "Island blog & boat updates",
@@ -81,5 +86,18 @@ async function PublishedBlogFeed() {
     );
   }
 
-  return <BlogFeed initialPage={blogPage} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Island blog", path: "/blog" },
+          ]),
+          blogCollectionSchema(blogPage.data),
+        ]}
+      />
+      <BlogFeed initialPage={blogPage} />
+    </>
+  );
 }

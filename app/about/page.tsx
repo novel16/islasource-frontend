@@ -1,7 +1,16 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import Image from "next/image";
+import { JsonLd } from "@/components/json-ld";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { Icon } from "@/components/ui/icon";
 import { pageMetadata } from "@/lib/seo";
+import { getPublicSiteSettings } from "@/lib/site-settings";
+import {
+  breadcrumbSchema,
+  faqPageSchema,
+  organizationSchema,
+} from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
   "About us · Your seafood sourcing partner",
@@ -38,9 +47,29 @@ const questions = [
   },
 ];
 
+async function DynamicAboutOrgJsonLd() {
+  await connection();
+  const settings = await getPublicSiteSettings();
+  return <JsonLd data={organizationSchema(settings)} />;
+}
+
 export default function AboutPage() {
   return (
     <div className="shell page-content">
+      <Suspense fallback={null}>
+        <DynamicAboutOrgJsonLd />
+      </Suspense>
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "About us", path: "/about" },
+          ]),
+          faqPageSchema(
+            questions.map((item) => ({ q: item.question, a: item.answer })),
+          ),
+        ]}
+      />
       <Breadcrumb current="About us" />
       <section className="editorial-hero">
         <div>

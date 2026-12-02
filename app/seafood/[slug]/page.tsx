@@ -12,6 +12,12 @@ import {
   type Product,
 } from "@/lib/products";
 import { pageMetadata, siteUrl } from "@/lib/seo";
+import {
+  defaultPublicSiteSettings,
+  getPublicSiteSettings,
+} from "@/lib/site-settings";
+import { breadcrumbSchema, productSchema } from "@/lib/structured-data";
+import { JsonLd } from "@/components/json-ld";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { ProductGalleryCarousel } from "@/components/product-gallery-carousel";
 import { ProductRequest } from "@/components/product-request";
@@ -111,17 +117,29 @@ async function ProductDetails({
   }
 
   let related: Product[] = [];
-  try {
-    related = (await getPublicProducts({ perPage: 5 })).data
+  const [relatedResult, siteSettings] = await Promise.all([
+    getPublicProducts({ perPage: 5 }).catch(() => null),
+    getPublicSiteSettings().catch(() => defaultPublicSiteSettings),
+  ]);
+  if (relatedResult) {
+    related = relatedResult.data
       .filter((item) => item.id !== product.id)
       .slice(0, 4);
-  } catch {
-    related = [];
   }
 
   const slides = buildProductCarouselSlides(product);
   return (
     <div className="shell page-content">
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Our seafood", path: "/seafood" },
+            { name: product.name, path: `/seafood/${product.slug}` },
+          ]),
+          productSchema(product, siteSettings.business_name),
+        ]}
+      />
       <Breadcrumb
         current={product.name}
         parent={{ href: "/seafood", label: "Our seafood" }}

@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { JsonLd } from "@/components/json-ld";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { pageMetadata } from "@/lib/seo";
+import { breadcrumbSchema } from "@/lib/structured-data";
 import {
   defaultPublicSiteSettings,
   getPublicSiteSettings,
@@ -52,6 +54,12 @@ async function DynamicPolicySections() {
 export default function TermsPage() {
   return (
     <div className="shell page-content">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Terms & privacy", path: "/terms" },
+        ])}
+      />
       <Breadcrumb current="Terms & privacy" />
       <div className="page-heading">
         <Eyebrow>TERMS, PICKUP RULES &amp; PRIVACY</Eyebrow>

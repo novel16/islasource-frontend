@@ -1,6 +1,8 @@
 import Image from "next/image";
+import { JsonLd } from "@/components/json-ld";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { pageMetadata } from "@/lib/seo";
+import { breadcrumbSchema, faqPageSchema } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
   "How it works",
@@ -70,6 +72,15 @@ const questions = [
 export default function HowItWorksPage() {
   return (
     <div className="shell page-content">
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "How it works", path: "/how-it-works" },
+          ]),
+          faqPageSchema(questions),
+        ]}
+      />
       <Breadcrumb current="How it works" />
       <section className="editorial-hero">
         <div>

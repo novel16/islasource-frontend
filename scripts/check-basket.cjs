@@ -483,6 +483,171 @@ assert.equal(frontendConfigSource.includes("X-Frame-Options"), true);
 assert.equal(frontendConfigSource.includes("X-Content-Type-Options"), true);
 assert.equal(frontendConfigSource.includes("agentFeedback: true"), false);
 
+const {
+  serializeJsonLd,
+  organizationSchema,
+  websiteSchema,
+  breadcrumbSchema,
+  catalogCollectionSchema,
+  productSchema,
+  blogPostingSchema,
+  faqPageSchema,
+} = require("../lib/structured-data.ts");
+
+// XSS breakout escaping for <script> tags
+const safeSerialized = serializeJsonLd({
+  name: "Squid </script><script>alert(1)</script>",
+});
+assert.equal(safeSerialized.includes("</script>"), false);
+assert.equal(safeSerialized.includes("\\u003c/script>"), true);
+
+const org = organizationSchema({
+  business_name: "IslaSource Seafoods",
+  contact_email: "islasource.support@gmail.com",
+  contact_phone: "+63 917 555 0100",
+});
+assert.equal(org["@type"], "Organization");
+assert.equal(org.name, "IslaSource Seafoods");
+assert.equal(org.telephone, "+63 917 555 0100");
+assert.equal(websiteSchema().publisher["@id"].endsWith("/#organization"), true);
+
+const crumbs = breadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Our seafood", path: "/seafood" },
+]);
+assert.equal(crumbs["@type"], "BreadcrumbList");
+assert.equal(crumbs.itemListElement.length, 2);
+assert.equal(crumbs.itemListElement[1].position, 2);
+
+// Product schema must NEVER invent fake offers/price/availability
+const unreviewedSchema = productSchema({
+  id: 1,
+  name: "Binga Shell",
+  category: "Fresh seafood",
+  unit: "kg",
+  description: "Fresh island shells sourced on request.",
+  specs: "",
+  slug: "binga-shell",
+  meta_title: "Binga Shell",
+  meta_description: "Fresh island shells.",
+  og_title: "",
+  og_description: "",
+  image: "/images/scallops.jpg",
+  image_alt: "Binga Shell",
+  og_image: "",
+  canonical_url: "",
+  indexable: true,
+  min_order_quantity: 1,
+  availability_note: "",
+  updated_at: "2026-12-02T00:00:00Z",
+  reviews_count: 0,
+  rating_avg: null,
+  reviews: [],
+});
+assert.equal(unreviewedSchema["@type"], "Product");
+assert.equal("offers" in unreviewedSchema, false);
+assert.equal("aggregateRating" in unreviewedSchema, false);
+assert.equal(unreviewedSchema.image[0].startsWith("http"), true);
+
+// Product schema includes aggregateRating & review only when verified reviews exist
+const reviewedSchema = productSchema({
+  id: 2,
+  name: "Danggit Buwad",
+  category: "Dried seafood",
+  unit: "kg",
+  description: "Sun-dried Bantayan danggit.",
+  specs: "",
+  slug: "danggit-buwad",
+  meta_title: "Danggit Buwad",
+  meta_description: "Sun-dried danggit.",
+  og_title: "",
+  og_description: "",
+  image: "/images/dried-fish.jpg",
+  image_alt: "Danggit",
+  og_image: "",
+  canonical_url: "",
+  indexable: true,
+  min_order_quantity: 1,
+  availability_note: "",
+  updated_at: "2026-12-02T00:00:00Z",
+  reviews_count: 3,
+  rating_avg: 4.8,
+  reviews: [
+    {
+      id: 10,
+      masked_author: "Maria S. · Mainland Cebu",
+      item_rating: 5,
+      service_rating: 5,
+      packing_rating: 5,
+      comment: "Crispy and clean packing!",
+      photo_path: "",
+      admin_reply: "",
+      published_at: "2026-11-30T10:00:00Z",
+    },
+  ],
+}, "IslaSource Bantayan Direct");
+assert.equal("offers" in reviewedSchema, false);
+assert.equal(reviewedSchema.brand.name, "IslaSource Bantayan Direct");
+assert.equal(reviewedSchema.aggregateRating.ratingValue, 4.8);
+assert.equal(reviewedSchema.aggregateRating.reviewCount, 3);
+assert.equal(reviewedSchema.review.length, 1);
+assert.equal(reviewedSchema.review[0].author.name, "Maria S. · Mainland Cebu");
+
+const collection = catalogCollectionSchema([
+  { name: "Binga Shell", slug: "binga-shell", image: "/images/scallops.jpg" },
+]);
+assert.equal(collection["@type"], "CollectionPage");
+assert.equal(collection.mainEntity.numberOfItems, 1);
+
+const blogLd = blogPostingSchema({
+  id: 5,
+  title: "Morning Catch in Santa Fe",
+  slug: "morning-catch-santa-fe",
+  category: "Boat Visit",
+  excerpt: "Fresh crabs from the boats.",
+  body: "Full story text.",
+  cover_image: "/images/crab.jpg",
+  cover_image_alt: "Crabs",
+  author_name: "IslaSource Team",
+  published_at: "2026-11-29T08:00:00Z",
+  updated_at: "2026-11-29T09:00:00Z",
+});
+assert.equal(blogLd["@type"], "BlogPosting");
+assert.equal(blogLd.headline, "Morning Catch in Santa Fe");
+
+const faqLd = faqPageSchema([
+  { q: "Do I need an account?", a: "No account is needed." },
+]);
+assert.equal(faqLd["@type"], "FAQPage");
+assert.equal(faqLd.mainEntity[0].name, "Do I need an account?");
+
+// Verify JSON-LD wired on public pages and absent on private token pages
+for (const pubPage of [
+  "../app/page.tsx",
+  "../app/seafood/page.tsx",
+  "../app/seafood/[slug]/page.tsx",
+  "../app/blog/page.tsx",
+  "../app/blog/[slug]/page.tsx",
+  "../app/how-it-works/page.tsx",
+]) {
+  assert.equal(
+    fs.readFileSync(path.join(__dirname, pubPage), "utf8").includes("<JsonLd"),
+    true,
+    `Expected <JsonLd in ${pubPage}`,
+  );
+}
+for (const privPage of [
+  "../app/quote/[reference]/page.tsx",
+  "../app/order/[token]/page.tsx",
+  "../app/request-update/[token]/page.tsx",
+]) {
+  assert.equal(
+    fs.readFileSync(path.join(__dirname, privPage), "utf8").includes("JsonLd"),
+    false,
+    `Expected NO JsonLd in private page ${privPage}`,
+  );
+}
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD.",
 );

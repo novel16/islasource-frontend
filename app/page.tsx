@@ -10,9 +10,11 @@ import {
   type HomepageSettings,
 } from "@/lib/site-settings";
 import { ProductCard } from "@/components/product-card";
+import { JsonLd } from "@/components/json-ld";
 import { ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { Icon } from "@/components/ui/icon";
 import { WaveMark } from "@/components/brand";
+import { organizationSchema, websiteSchema } from "@/lib/structured-data";
 
 export const metadata = {
   ...pageMetadata(
@@ -299,7 +301,15 @@ async function LiveHome() {
     );
 
   return (
-    <HomeSections homepage={settings.homepage} featuredSlot={featuredSlot} />
+    <>
+      <JsonLd
+        data={[
+          organizationSchema(settings),
+          websiteSchema(settings.business_name),
+        ]}
+      />
+      <HomeSections homepage={settings.homepage} featuredSlot={featuredSlot} />
+    </>
   );
 }
 

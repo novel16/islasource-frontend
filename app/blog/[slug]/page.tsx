@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BlogPostCard } from "@/components/blog-feed";
+import { JsonLd } from "@/components/json-ld";
 import { ProductGalleryCarousel } from "@/components/product-gallery-carousel";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import {
@@ -14,6 +15,10 @@ import {
 } from "@/lib/blog";
 import { productImageSrc, PublicApiError } from "@/lib/products";
 import { pageMetadata } from "@/lib/seo";
+import {
+  blogPostingSchema,
+  breadcrumbSchema,
+} from "@/lib/structured-data";
 
 const runtimeSlug = "__runtime__";
 const getCachedBlogPost = cache((slug: string) => getPublicBlogPost(slug));
@@ -87,6 +92,16 @@ async function BlogPostDetails({
 
   return (
     <div className="shell page-content">
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Island blog", path: "/blog" },
+            { name: post.title, path: `/blog/${post.slug}` },
+          ]),
+          blogPostingSchema(post),
+        ]}
+      />
       <Breadcrumb
         current={post.title}
         parent={{ href: "/blog", label: "Island blog" }}
