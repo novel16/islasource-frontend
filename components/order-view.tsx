@@ -8,6 +8,7 @@ import {
   confirmOrderReceived,
   getPublicOrder,
   isLiveOrderToken,
+  isSafePayMongoCheckoutUrl,
   orderAttachmentSrc,
   sendPublicOrderMessage,
   startOrderQrPhCheckout,
@@ -189,7 +190,7 @@ function LiveOrderView({ token }: { token: string }) {
     setActionError("");
     try {
       const { checkout_url } = await startOrderQrPhCheckout(token);
-      if (!checkout_url.startsWith("https://")) {
+      if (!isSafePayMongoCheckoutUrl(checkout_url)) {
         throw new Error("Unexpected checkout redirect URL.");
       }
       window.location.assign(checkout_url);

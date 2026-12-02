@@ -88,6 +88,19 @@ export function isLiveOrderToken(value: string): boolean {
   return isLiveQuoteToken(value);
 }
 
+export function isSafePayMongoCheckoutUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      parsed.protocol === "https:" &&
+      (host === "checkout.paymongo.com" || host.endsWith(".paymongo.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function orderAttachmentSrc(
   path?: string | null,
   apiBase = API_BASE_URL,

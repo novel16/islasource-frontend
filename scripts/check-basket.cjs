@@ -42,7 +42,11 @@ const {
   siteImageSrc,
 } = require("../lib/site-settings.ts");
 const { isLiveQuoteToken } = require("../lib/quotations.ts");
-const { isLiveOrderToken, orderAttachmentSrc } = require("../lib/orders.ts");
+const {
+  isLiveOrderToken,
+  isSafePayMongoCheckoutUrl,
+  orderAttachmentSrc,
+} = require("../lib/orders.ts");
 
 assert.equal(validQuantity(0.5), true);
 assert.equal(validQuantity(1000), true);
@@ -452,6 +456,33 @@ const conflictingGetFetch = buildPublicFetchOptions({
 assert.equal(conflictingGetFetch.cache, undefined);
 assert.deepEqual(conflictingGetFetch.next, { revalidate: 60 });
 
+assert.equal(
+  isSafePayMongoCheckoutUrl("https://checkout.paymongo.com/cs_test_123"),
+  true,
+);
+assert.equal(
+  isSafePayMongoCheckoutUrl("https://pay.paymongo.com/session/abc"),
+  true,
+);
+assert.equal(
+  isSafePayMongoCheckoutUrl("https://evil.example/paymongo.com"),
+  false,
+);
+assert.equal(
+  isSafePayMongoCheckoutUrl("http://checkout.paymongo.com/cs_test_123"),
+  false,
+);
+assert.equal(isSafePayMongoCheckoutUrl("javascript:alert(1)"), false);
+
+const frontendConfigSource = fs.readFileSync(
+  path.join(__dirname, "../next.config.ts"),
+  "utf8",
+);
+assert.equal(frontendConfigSource.includes("Content-Security-Policy"), true);
+assert.equal(frontendConfigSource.includes("X-Frame-Options"), true);
+assert.equal(frontendConfigSource.includes("X-Content-Type-Options"), true);
+assert.equal(frontendConfigSource.includes("agentFeedback: true"), false);
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening.",
 );
