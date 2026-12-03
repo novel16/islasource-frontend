@@ -393,6 +393,8 @@ assert.equal(apiEndpoints.assistantChat, "/assistant/chat");
 assert.equal(defaultPublicSiteSettings.ai_assistant_enabled, true);
 assert.equal(typeof sendAssistantMessage, "function");
 assert.equal(INITIAL_ASSISTANT_MESSAGE.text.includes("AI assistant"), true);
+assert.equal(INITIAL_ASSISTANT_MESSAGE.text.includes("Bisaya/Cebuano"), true);
+assert.equal(INITIAL_ASSISTANT_MESSAGE.text.includes("English"), true);
 assert.deepEqual(
   extractInternalStorefrontLinks(
     "Check /seafood/labtingaw-danggit or /request-quote and ignore https://evil.example/x or /orders/secret",
@@ -421,6 +423,14 @@ const assistantWidgetSource = fs.readFileSync(
 assert.equal(assistantWidgetSource.includes("Ask IslaSource AI"), true);
 assert.equal(assistantWidgetSource.includes("IslaSource AI"), true);
 assert.equal(assistantWidgetSource.includes("<textarea"), true);
+assert.equal(
+  assistantWidgetSource.includes("Ask in Bisaya, Tagalog, or English"),
+  true,
+);
+assert.equal(
+  assistantWidgetSource.includes("Anong mga Bantayan Island seafood"),
+  false,
+);
 assert.equal(
   fs
     .readFileSync(path.join(__dirname, "../app/layout.tsx"), "utf8")

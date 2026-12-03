@@ -153,8 +153,8 @@ export function AiAssistantWidget() {
   function prefillLookup(kind: "quote" | "order") {
     const template =
       kind === "quote"
-        ? "Na-acknowledge na po ba ang Quote Request ko na RFQ-2026-____? Email: "
-        : "Ano na po ang status at waybill ng Order ko na ORD-2026-____? Email: ";
+        ? "Has Admin acknowledged my Quote Request RFQ-2026-____? Email: "
+        : "What is the latest status and waybill for my Order ORD-2026-____? Email: ";
     setDraft(template);
     window.setTimeout(() => {
       const el = textareaRef.current;
@@ -226,7 +226,7 @@ export function AiAssistantWidget() {
       const fallbackText =
         error instanceof PublicApiError
           ? error.message
-          : "Pasensya na po, hindi makakonekta sa IslaSource AI ngayon. Pwede kang mag-send nang libre sa /request-quote.";
+          : "Sorry, we couldn’t reach IslaSource AI right now. You can submit a free request anytime at /request-quote.";
 
       setSession((prev) => ({
         ...prev,
@@ -313,7 +313,7 @@ export function AiAssistantWidget() {
           </header>
 
           <div className="ai-disclosure-bar">
-            AI assistant ito — para sa official pricing, mag-submit ng{" "}
+            AI assistant — for official confirmed pricing, submit a{" "}
             <Link href="/request-quote">Quote Request</Link>.
           </div>
 
@@ -388,7 +388,7 @@ export function AiAssistantWidget() {
               disabled={sending}
               onClick={() =>
                 void submitPrompt(
-                  "Anong mga Bantayan Island seafood ang available ninyo sa catalog ngayon?",
+                  "What Bantayan Island seafood is currently available in your catalog?",
                 )
               }
             >
@@ -399,7 +399,7 @@ export function AiAssistantWidget() {
               disabled={sending}
               onClick={() =>
                 void submitPrompt(
-                  "Paano ang delivery, minimum kg, at Cebu Ceres Bus o Trucking rules?",
+                  "How do delivery, minimum kg, and Cebu Ceres Bus or Island Trucking work?",
                 )
               }
             >
@@ -420,7 +420,7 @@ export function AiAssistantWidget() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleTextareaKeyDown}
-              placeholder="Ask IslaSource AI about seafood, trucking, RFQ, or order status… (Enter to send)"
+              placeholder="Ask in Bisaya, Tagalog, or English about seafood, trucking, RFQ, or order status… (Enter to send)"
               className="ai-chat-textarea"
             />
             <button

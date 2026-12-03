@@ -31,7 +31,7 @@ export const ASSISTANT_STORAGE_KEY = "islasource.assistant.v1";
 export const INITIAL_ASSISTANT_MESSAGE: AssistantMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Maayong adlaw! Isa akong **AI assistant** ng IslaSource Seafoods. Pwede mo akong tanungin tungkol sa available Bantayan seafood, Cebu bus/trucking rules, o status ng Quote Request (`RFQ-...`) at Order (`ORD-...`) mo.",
+  text: "Maayong adlaw! I’m the **AI assistant** for IslaSource Seafoods. Ask me in **Bisaya/Cebuano, Tagalog, or English** about available Bantayan seafood, Cebu bus/trucking rules, or your Quote Request (`RFQ-...`) and Order (`ORD-...`) status.",
 };
 
 export function createInitialAssistantState(): AssistantSessionState {
