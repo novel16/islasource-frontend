@@ -38,7 +38,10 @@ const {
   sendGuestQuoteCode,
 } = require("../lib/products.ts");
 const {
+  MAX_HERO_SLIDES,
+  HERO_CAROUSEL_INTERVAL_MS,
   defaultPublicSiteSettings,
+  resolveHeroSlides,
   siteImageSrc,
 } = require("../lib/site-settings.ts");
 const { isLiveQuoteToken } = require("../lib/quotations.ts");
@@ -658,6 +661,36 @@ for (const privPage of [
   );
 }
 
+assert.equal(
+  fs.readFileSync(path.join(__dirname, "../app/page.tsx"), "utf8").includes("HeroBannerCarousel"),
+  true,
+  "Expected HeroBannerCarousel in homepage",
+);
+assert.equal(MAX_HERO_SLIDES, 5);
+assert.equal(HERO_CAROUSEL_INTERVAL_MS, 5000);
+assert.equal(resolveHeroSlides(defaultPublicSiteSettings.homepage).length, 4);
+const legacyFallbackSlides = resolveHeroSlides({
+  ...defaultPublicSiteSettings.homepage,
+  hero_image: "/storage/products/custom_1.jpg",
+  hero_image_alt: "Custom catch",
+  hero_caption: "Bantayan catch",
+  hero_slides: [],
+});
+assert.equal(legacyFallbackSlides.length, 1);
+assert.match(legacyFallbackSlides[0].src, /\/storage\/products\/custom_1\.jpg$/);
+assert.equal(legacyFallbackSlides[0].alt, "Custom catch");
+assert.equal(legacyFallbackSlides[0].caption, "Bantayan catch");
+
+const cappedHeroSlides = resolveHeroSlides({
+  ...defaultPublicSiteSettings.homepage,
+  hero_slides: Array.from({ length: 7 }, (_, i) => ({
+    image: "/images/crab.jpg",
+    alt: `Slide ${i + 1}`,
+    caption: `Caption ${i + 1}`,
+  })),
+});
+assert.equal(cappedHeroSlides.length, 5);
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel.",
 );

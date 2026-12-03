@@ -8,6 +8,21 @@ export type TermsSection = {
   bullets: string[];
 };
 
+export type HeroSlide = {
+  image: string;
+  alt: string;
+  caption: string;
+};
+
+export type ResolvedHeroSlide = {
+  src: string;
+  alt: string;
+  caption: string;
+};
+
+export const MAX_HERO_SLIDES = 5;
+export const HERO_CAROUSEL_INTERVAL_MS = 5000;
+
 export type HomepageSettings = {
   advisory_enabled: boolean;
   advisory_text: string;
@@ -17,6 +32,7 @@ export type HomepageSettings = {
   hero_image: string;
   hero_image_alt: string;
   hero_caption: string;
+  hero_slides?: HeroSlide[];
   story_heading: string;
   story_paragraphs: string[];
   story_image: string;
@@ -53,6 +69,40 @@ export function siteImageSrc(path: string): string {
   return "/images/hero-seafood.jpg";
 }
 
+export function resolveHeroSlides(
+  homepage: HomepageSettings,
+): ResolvedHeroSlide[] {
+  const incoming = Array.isArray(homepage.hero_slides)
+    ? homepage.hero_slides
+    : [];
+
+  const normalized: ResolvedHeroSlide[] = [];
+  for (const slide of incoming.slice(0, MAX_HERO_SLIDES)) {
+    const rawImage = (slide?.image ?? "").trim();
+    if (!rawImage) continue;
+    normalized.push({
+      src: siteImageSrc(rawImage),
+      alt:
+        (slide?.alt ?? "").trim() ||
+        homepage.hero_image_alt ||
+        "Fresh Bantayan Island seafood",
+      caption: (slide?.caption ?? "").trim(),
+    });
+  }
+
+  if (normalized.length > 0) {
+    return normalized;
+  }
+
+  return [
+    {
+      src: siteImageSrc(homepage.hero_image),
+      alt: homepage.hero_image_alt || "Fresh Bantayan Island seafood",
+      caption: (homepage.hero_caption ?? "").trim(),
+    },
+  ];
+}
+
 export const defaultPublicSiteSettings: PublicSiteSettings = {
   business_name: "IslaSource Seafoods",
   contact_email: "islasource.support@gmail.com",
@@ -71,6 +121,28 @@ export const defaultPublicSiteSettings: PublicSiteSettings = {
     hero_image: "/images/hero-seafood.jpg",
     hero_image_alt: "Fresh whole fish displayed on a bed of ice",
     hero_caption: "The good things come from the sea.",
+    hero_slides: [
+      {
+        image: "/images/hero-seafood.jpg",
+        alt: "Fresh whole fish displayed on a bed of ice",
+        caption: "Fresh whole catch on ice · Bantayan Island",
+      },
+      {
+        image: "/images/crab.jpg",
+        alt: "Fresh Bantayan Island blue crabs ready for quoting",
+        caption: "Alimasag & island shellfish · Sourced to order",
+      },
+      {
+        image: "/images/dried-fish.jpg",
+        alt: "Sun-dried Bantayan danggit and buwad",
+        caption: "Sun-dried Bantayan buwad · Island trucking ready",
+      },
+      {
+        image: "/images/island.jpg",
+        alt: "Coastal mangrove boardwalk on Bantayan Island, Cebu",
+        caption: "Direct from Bantayan Island fisherfolk partners",
+      },
+    ],
     story_heading: "Your connection\nto the source.",
     story_paragraphs: [
       "We’re a seafood sourcing and resale business based in Bantayan Island, Cebu. We work directly with local fishermen and suppliers to find seafood for home cooks, restaurants, and resellers.",

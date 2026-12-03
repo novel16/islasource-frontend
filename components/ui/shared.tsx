@@ -11,7 +11,7 @@ export function ButtonLink({
 }: {
   href: string;
   children: ReactNode;
-  variant?: "primary" | "light" | "outline" | "text";
+  variant?: "primary" | "light" | "outline" | "text" | "coral" | "hero-outline";
   className?: string;
   arrow?: boolean;
 }) {

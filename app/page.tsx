@@ -10,6 +10,7 @@ import {
   type HomepageSettings,
 } from "@/lib/site-settings";
 import { ProductCard } from "@/components/product-card";
+import { HeroBannerCarousel } from "@/components/hero-banner-carousel";
 import { JsonLd } from "@/components/json-ld";
 import { ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { Icon } from "@/components/ui/icon";
@@ -24,24 +25,6 @@ export const metadata = {
   ),
   title: { absolute: "IslaSource Seafoods | Seafood Sourcing & Resale" },
 };
-
-function renderHeroHeadline(headline: string) {
-  const lines = headline
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (!lines.length) return "Island seafood.";
-
-  return lines.map((line, index) => {
-    const isLast = index === lines.length - 1 && lines.length > 1;
-    return (
-      <Fragment key={`${line}-${index}`}>
-        {index > 0 && <br />}
-        {isLast ? <em>{line}</em> : line}
-      </Fragment>
-    );
-  });
-}
 
 function renderMultilineHeading(heading: string) {
   const lines = heading
@@ -63,66 +46,19 @@ function HomeSections({
   homepage: HomepageSettings;
   featuredSlot: React.ReactNode;
 }) {
-  const heroSrc = siteImageSrc(homepage.hero_image);
   const storySrc = siteImageSrc(homepage.story_image);
 
   return (
     <>
       {homepage.advisory_enabled && homepage.advisory_text.trim() && (
-        <div className="shell" style={{ paddingTop: 18 }}>
+        <div className="shell" style={{ paddingBlock: "14px" }}>
           <div className="island-advisory-banner" role="status">
             <Icon name="shield" size={16} />
             <span>{homepage.advisory_text.trim()}</span>
           </div>
         </div>
       )}
-      <section className="hero shell">
-        <div className="hero-copy">
-          <Eyebrow>{homepage.hero_eyebrow}</Eyebrow>
-          <h1>{renderHeroHeadline(homepage.hero_headline)}</h1>
-          <p>{homepage.hero_subtext}</p>
-          <div className="button-row">
-            <ButtonLink href="/seafood" arrow>
-              Explore our seafood
-            </ButtonLink>
-            <ButtonLink href="/how-it-works" variant="text">
-              How it works <span className="play-icon">↗</span>
-            </ButtonLink>
-          </div>
-          <div className="hero-footnote">
-            <span className="tiny-wave">≈</span>
-            <span>
-              Fresh. Frozen. Dried.{" "}
-              <strong>Sourced on request. Quoted with care.</strong>
-            </span>
-          </div>
-        </div>
-        <div className="hero-visual">
-          <div className="hero-image">
-            <Image
-              src={heroSrc}
-              alt={homepage.hero_image_alt}
-              fill
-              priority
-              unoptimized={/^https?:\/\//i.test(heroSrc)}
-              sizes="(max-width: 760px) 90vw, 46vw"
-            />
-            {homepage.hero_caption && (
-              <span className="photo-caption">{homepage.hero_caption}</span>
-            )}
-          </div>
-          <div className="island-stamp">
-            <WaveMark size={36} />
-            <span>ISLAND SOURCED</span>
-            <small>BANTAYAN, CEBU</small>
-          </div>
-          <div className="hero-coordinate">
-            <Icon name="pin" size={13} />
-            <span>11.1686° N, 123.7219° E</span>
-            <span className="coordinate-line" />
-          </div>
-        </div>
-      </section>
+      <HeroBannerCarousel homepage={homepage} />
       <div className="service-strip shell">
         <div>
           <Icon name="fish" size={29} />
