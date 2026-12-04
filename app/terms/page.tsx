@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { JsonLd } from "@/components/json-ld";
+import { Reveal } from "@/components/ui/reveal";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema } from "@/lib/structured-data";
@@ -19,11 +20,13 @@ export const metadata = pageMetadata(
 function PolicyCards({ sections }: { sections: TermsSection[] }) {
   return (
     <div className="policy-sections">
-      {sections.map((section) => (
-        <section
+      {sections.map((section, index) => (
+        <Reveal
+          as="section"
           key={section.id}
           id={section.id}
           className="panel policy-card"
+          stagger={index % 3}
         >
           <span className="policy-number">{section.number}</span>
           <div>
@@ -39,7 +42,7 @@ function PolicyCards({ sections }: { sections: TermsSection[] }) {
               </ul>
             )}
           </div>
-        </section>
+        </Reveal>
       ))}
     </div>
   );
@@ -89,7 +92,7 @@ export default function TermsPage() {
         <DynamicPolicySections />
       </Suspense>
 
-      <div className="custom-request-banner">
+      <Reveal className="custom-request-banner">
         <div>
           <span className="eyebrow">READY TO REQUEST ISLAND SEAFOOD?</span>
           <h2>Start with a free quote—no payment until you approve.</h2>
@@ -101,7 +104,7 @@ export default function TermsPage() {
         <ButtonLink href="/seafood" arrow>
           Explore our seafood
         </ButtonLink>
-      </div>
+      </Reveal>
     </div>
   );
 }

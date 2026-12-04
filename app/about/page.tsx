@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Image from "next/image";
 import { JsonLd } from "@/components/json-ld";
+import { Reveal } from "@/components/ui/reveal";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { Icon } from "@/components/ui/icon";
 import { pageMetadata } from "@/lib/seo";
@@ -99,7 +100,7 @@ export default function AboutPage() {
         </div>
       </section>
       <section className="island-values" aria-label="Our sourcing approach">
-        <article>
+        <Reveal as="article" stagger={0}>
           <Icon name="fish" size={30} />
           <h2>
             Direct supplier
@@ -111,8 +112,8 @@ export default function AboutPage() {
             Buying to order helps us work toward affordable, competitive quotes
             for households, restaurant kitchens, and resellers.
           </p>
-        </article>
-        <article>
+        </Reveal>
+        <Reveal as="article" stagger={1}>
           <Icon name="bag" size={30} />
           <h2>
             No own
@@ -124,8 +125,8 @@ export default function AboutPage() {
             the supplier search. After you approve the confirmed details and
             complete full QR Ph payment, we arrange procurement for your order.
           </p>
-        </article>
-        <article>
+        </Reveal>
+        <Reveal as="article" stagger={2}>
           <Icon name="shield" size={30} />
           <h2>
             Availability
@@ -137,9 +138,9 @@ export default function AboutPage() {
             sourced, its condition, quantity, current price, and delivery
             options before asking you to approve a quotation.
           </p>
-        </article>
+        </Reveal>
       </section>
-      <section className="story-wide-image">
+      <Reveal as="section" className="story-wide-image" variant="scale">
         <Image
           src="/images/hero-seafood.jpg"
           alt="Whole fish displayed on a bed of ice at a seafood market"
@@ -149,8 +150,8 @@ export default function AboutPage() {
         <span className="image-label">
           Sourced on request. Quoted with care.
         </span>
-      </section>
-      <section className="questions-section" id="our-approach">
+      </Reveal>
+      <Reveal as="section" className="questions-section" id="our-approach">
         <div>
           <Eyebrow>CLEAR FROM THE START</Eyebrow>
           <h2>
@@ -167,8 +168,8 @@ export default function AboutPage() {
             </details>
           ))}
         </div>
-      </section>
-      <section className="story-callout">
+      </Reveal>
+      <Reveal as="section" className="story-callout">
         <Eyebrow>YOUR SOURCE. YOUR SEAFOOD.</Eyebrow>
         <h2>
           From your request,
@@ -185,7 +186,7 @@ export default function AboutPage() {
         <ButtonLink href="/how-it-works" variant="text" arrow>
           See how sourcing works
         </ButtonLink>
-      </section>
+      </Reveal>
     </div>
   );
 }

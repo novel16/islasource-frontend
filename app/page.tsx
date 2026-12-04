@@ -12,6 +12,7 @@ import {
 import { ProductCard } from "@/components/product-card";
 import { HeroBannerCarousel } from "@/components/hero-banner-carousel";
 import { JsonLd } from "@/components/json-ld";
+import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { Icon } from "@/components/ui/icon";
 import { WaveMark } from "@/components/brand";
@@ -60,30 +61,30 @@ function HomeSections({
       )}
       <HeroBannerCarousel homepage={homepage} />
       <div className="service-strip shell">
-        <div>
+        <Reveal stagger={0}>
           <Icon name="fish" size={29} />
           <span>
             <strong>No own seafood stocks.</strong>
             <small>We start sourcing after your request.</small>
           </span>
-        </div>
-        <div>
+        </Reveal>
+        <Reveal stagger={1}>
           <Icon name="shield" size={28} />
           <span>
             <strong>Direct supplier connections.</strong>
             <small>Competitive quotes for your needs.</small>
           </span>
-        </div>
-        <div>
+        </Reveal>
+        <Reveal stagger={2}>
           <Icon name="truck" size={30} />
           <span>
             <strong>Availability confirmed first.</strong>
             <small>Catch and supply can vary each day.</small>
           </span>
-        </div>
+        </Reveal>
       </div>
       <section className="section shell home-selection">
-        <div className="section-heading">
+        <Reveal className="section-heading">
           <div>
             <Eyebrow>A LITTLE TASTE OF THE ISLAND</Eyebrow>
             <h2>Meet your next good meal.</h2>
@@ -91,7 +92,7 @@ function HomeSections({
           <ButtonLink href="/seafood" variant="text" arrow>
             View all seafood
           </ButtonLink>
-        </div>
+        </Reveal>
         <div className="product-grid">{featuredSlot}</div>
         <p className="catalog-disclaimer">
           <span />
@@ -101,7 +102,7 @@ function HomeSections({
       </section>
       <section className="how-section">
         <div className="shell">
-          <div className="section-heading">
+          <Reveal className="section-heading">
             <div>
               <Eyebrow>GOOD SEAFOOD. SIMPLE STEPS.</Eyebrow>
               <h2>
@@ -115,7 +116,7 @@ function HomeSections({
               <br />
               We’ll take care of the island connections.
             </p>
-          </div>
+          </Reveal>
           <div className="process-grid">
             {[
               {
@@ -142,24 +143,26 @@ function HomeSections({
                 title: "The island comes to you",
                 text: "We arrange procurement, packing, and delivery. Follow your request every step of the way.",
               },
-            ].map((step) => (
-              <article key={step.n}>
+            ].map((step, index) => (
+              <Reveal as="article" key={step.n} stagger={index}>
                 <div className="process-top">
                   <span>{step.n}</span>
                   <Icon name={step.icon} size={27} />
                 </div>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
-              </article>
+              </Reveal>
             ))}
           </div>
-          <ButtonLink href="/how-it-works" variant="text" arrow>
-            A closer look at how it works
-          </ButtonLink>
+          <Reveal>
+            <ButtonLink href="/how-it-works" variant="text" arrow>
+              A closer look at how it works
+            </ButtonLink>
+          </Reveal>
         </div>
       </section>
       <section className="island-section shell">
-        <div className="island-story-image">
+        <Reveal className="island-story-image" variant="scale">
           <Image
             src={storySrc}
             alt={homepage.story_image_alt}
@@ -171,8 +174,8 @@ function HomeSections({
             <Icon name="pin" size={15} />
             Bantayan Island, Cebu
           </span>
-        </div>
-        <div className="island-story-copy">
+        </Reveal>
+        <Reveal className="island-story-copy" stagger={2}>
           <Eyebrow>ABOUT ISLASOURCE SEAFOODS</Eyebrow>
           <h2>{renderMultilineHeading(homepage.story_heading)}</h2>
           {homepage.story_paragraphs.map((paragraph, index) => (
@@ -184,10 +187,10 @@ function HomeSections({
           <span className="story-signature">
             Sourced on request. Quoted with care.
           </span>
-        </div>
+        </Reveal>
       </section>
       <section className="home-cta">
-        <div className="shell">
+        <Reveal className="shell">
           <WaveMark size={48} />
           <Eyebrow>LET’S BRING THE ISLAND TO YOUR TABLE</Eyebrow>
           <h2>
@@ -204,7 +207,7 @@ function HomeSections({
             Request your seafood quote
           </ButtonLink>
           <small>No account needed. No payment to get started.</small>
-        </div>
+        </Reveal>
       </section>
     </>
   );
@@ -231,8 +234,8 @@ async function LiveHome() {
         Published seafood will appear here when available.
       </p>
     ) : (
-      products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+      products.map((product, index) => (
+        <ProductCard key={product.id} product={product} stagger={index} />
       ))
     );
 

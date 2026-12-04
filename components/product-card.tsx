@@ -3,14 +3,21 @@ import Link from "next/link";
 import { productImageSrc, type Product } from "@/lib/products";
 import { Badge } from "./ui/shared";
 import { Icon } from "./ui/icon";
+import { Reveal } from "./ui/reveal";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  stagger = 0,
+}: {
+  product: Product;
+  stagger?: number;
+}) {
   const image = productImageSrc(product.image);
   const reviewsCount = product.reviews_count ?? 0;
   const hasRating = reviewsCount > 0 && product.rating_avg != null;
 
   return (
-    <article className="product-card">
+    <Reveal as="article" className="product-card" stagger={stagger}>
       <Link
         href={`/seafood/${product.slug}`}
         className="product-image-link"
@@ -64,6 +71,6 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         </div>
       </div>
-    </article>
+    </Reveal>
   );
 }

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAX_BASKET_ITEMS } from "@/lib/basket";
+import { isHeaderScrolled } from "@/lib/motion";
 import { Brand } from "./brand";
 import { Icon } from "./ui/icon";
 import { useBasket } from "./basket-provider";
@@ -16,10 +17,44 @@ const navigation = [
 ];
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const path = usePathname();
-  const { items } = useBasket();
+  const { items, ready } = useBasket();
+  const desktopBadgeRef = useRef<HTMLSpanElement | null>(null);
+  const mobileBadgeRef = useRef<HTMLSpanElement | null>(null);
+  const prevCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const syncScroll = () => {
+      setScrolled(isHeaderScrolled(window.scrollY));
+    };
+    const frame = window.requestAnimationFrame(syncScroll);
+    window.addEventListener("scroll", syncScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", syncScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (prevCountRef.current === null) {
+      prevCountRef.current = items.length;
+      return;
+    }
+    if (items.length === prevCountRef.current) return;
+    prevCountRef.current = items.length;
+
+    for (const badge of [desktopBadgeRef.current, mobileBadgeRef.current]) {
+      if (!badge) continue;
+      badge.classList.remove("is-popping");
+      void badge.offsetWidth;
+      badge.classList.add("is-popping");
+    }
+  }, [items.length, ready]);
+
   return (
-    <header className="site-header">
+    <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
       <div className="header-inner shell">
         <Brand />
         <nav aria-label="Main navigation" className="desktop-nav">
@@ -46,6 +81,7 @@ export function SiteHeader() {
             Request a quote
             {items.length > 0 && (
               <span
+                ref={desktopBadgeRef}
                 className={`basket-count${items.length >= MAX_BASKET_ITEMS ? " is-full" : ""}`}
                 aria-label={`${items.length} of ${MAX_BASKET_ITEMS} items`}
               >
@@ -86,6 +122,7 @@ export function SiteHeader() {
               Request a quote
               {items.length > 0 && (
                 <span
+                  ref={mobileBadgeRef}
                   className={`basket-count${items.length >= MAX_BASKET_ITEMS ? " is-full" : ""}`}
                 >
                   {items.length}/{MAX_BASKET_ITEMS}

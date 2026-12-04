@@ -14,14 +14,21 @@ import {
 } from "@/lib/blog";
 import { productImageSrc } from "@/lib/products";
 import { Icon } from "./ui/icon";
+import { Reveal } from "./ui/reveal";
 import { Badge } from "./ui/shared";
 
-export function BlogPostCard({ post }: { post: PublicBlogPostSummary }) {
+export function BlogPostCard({
+  post,
+  stagger = 0,
+}: {
+  post: PublicBlogPostSummary;
+  stagger?: number;
+}) {
   const cover = productImageSrc(post.cover_image);
   const dateLabel = formatBlogDate(post.published_at);
 
   return (
-    <article className="product-card blog-card">
+    <Reveal as="article" className="product-card blog-card" stagger={stagger}>
       <Link
         href={`/blog/${post.slug}`}
         className="product-image-link"
@@ -60,7 +67,7 @@ export function BlogPostCard({ post }: { post: PublicBlogPostSummary }) {
           </Link>
         </div>
       </div>
-    </article>
+    </Reveal>
   );
 }
 
@@ -208,8 +215,8 @@ export function BlogFeed({ initialPage }: { initialPage: PublicBlogPage }) {
         <div
           className={`product-grid blog-grid catalog-grid${isLoading ? " is-loading" : ""}`}
         >
-          {blogPage.data.map((post) => (
-            <BlogPostCard key={post.id} post={post} />
+          {blogPage.data.map((post, index) => (
+            <BlogPostCard key={post.id} post={post} stagger={index % 4} />
           ))}
         </div>
       ) : (

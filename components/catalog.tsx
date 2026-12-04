@@ -9,6 +9,7 @@ import {
 } from "@/lib/products";
 import { ProductCard } from "./product-card";
 import { Icon } from "./ui/icon";
+import { Reveal } from "./ui/reveal";
 import { ButtonLink } from "./ui/shared";
 
 const CATEGORY_ORDER: ProductCategory[] = [
@@ -184,8 +185,12 @@ export function Catalog({ initialCatalog }: { initialCatalog: ProductPage }) {
             className={`product-grid catalog-grid${isLoading ? " is-loading" : ""}`}
             aria-busy={isLoading}
           >
-            {catalogPage.data.map((product) => (
-              <ProductCard key={product.slug} product={product} />
+            {catalogPage.data.map((product, index) => (
+              <ProductCard
+                key={product.slug}
+                product={product}
+                stagger={index % 4}
+              />
             ))}
           </div>
           {totalPages > 1 && (
@@ -227,7 +232,7 @@ export function Catalog({ initialCatalog }: { initialCatalog: ProductPage }) {
           </button>
         </div>
       )}
-      <div className="custom-request-banner">
+      <Reveal className="custom-request-banner">
         <div>
           <span className="eyebrow">SOMETHING ELSE IN MIND?</span>
           <h2>If it’s from the sea, let’s ask the island.</h2>
@@ -239,7 +244,7 @@ export function Catalog({ initialCatalog }: { initialCatalog: ProductPage }) {
         <ButtonLink href="/request-quote#custom-item" variant="outline" arrow>
           Make a custom request
         </ButtonLink>
-      </div>
+      </Reveal>
     </>
   );
 }

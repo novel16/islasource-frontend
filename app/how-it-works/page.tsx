@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { JsonLd } from "@/components/json-ld";
+import { Reveal } from "@/components/ui/reveal";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, faqPageSchema } from "@/lib/structured-data";
@@ -111,16 +112,16 @@ export default function HowItWorksPage() {
       </section>
       <div className="steps-list">
         {steps.map((step, i) => (
-          <article className="step-card" key={step.title}>
+          <Reveal as="article" className="step-card" key={step.title} stagger={i}>
             <span>0{i + 1}</span>
             <div>
               <h2>{step.title}</h2>
               <p>{step.description}</p>
             </div>
-          </article>
+          </Reveal>
         ))}
       </div>
-      <section className="questions-section" id="questions">
+      <Reveal as="section" className="questions-section" id="questions">
         <div>
           <Eyebrow>A FEW THINGS TO KNOW</Eyebrow>
           <h2>
@@ -137,7 +138,7 @@ export default function HowItWorksPage() {
             </details>
           ))}
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }

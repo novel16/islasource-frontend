@@ -691,6 +691,84 @@ const cappedHeroSlides = resolveHeroSlides({
 });
 assert.equal(cappedHeroSlides.length, 5);
 
+const {
+  REVEAL_STAGGER_STEP_MS,
+  MAX_REVEAL_STAGGER_INDEX,
+  HEADER_SCROLL_THRESHOLD_PX,
+  revealDelayMs,
+  shouldDeferReveal,
+  isHeaderScrolled,
+} = require("../lib/motion.ts");
+
+assert.equal(REVEAL_STAGGER_STEP_MS, 75);
+assert.equal(MAX_REVEAL_STAGGER_INDEX, 5);
+assert.equal(HEADER_SCROLL_THRESHOLD_PX, 20);
+assert.equal(revealDelayMs(0), 0);
+assert.equal(revealDelayMs(2), 150);
+assert.equal(revealDelayMs(9), 375);
+assert.equal(revealDelayMs(-3), 0);
+assert.equal(revealDelayMs(Number.NaN), 0);
+assert.equal(shouldDeferReveal(980, 900, false), true);
+assert.equal(shouldDeferReveal(400, 900, false), false);
+assert.equal(shouldDeferReveal(980, 900, true), false);
+assert.equal(shouldDeferReveal(980, 0, false), false);
+assert.equal(isHeaderScrolled(0), false);
+assert.equal(isHeaderScrolled(20), false);
+assert.equal(isHeaderScrolled(21), true);
+
+assert.equal(
+  fs.existsSync(path.join(__dirname, "../app/template.tsx")),
+  true,
+  "Expected Next.js app/template.tsx route transition wrapper",
+);
+assert.equal(
+  fs.existsSync(path.join(__dirname, "../components/ui/reveal.tsx")),
+  true,
+  "Expected reusable Reveal scroll transition component",
+);
+
+const headerSource = fs.readFileSync(
+  path.join(__dirname, "../components/site-header.tsx"),
+  "utf8",
+);
+assert.equal(headerSource.includes("is-scrolled"), true);
+assert.equal(headerSource.includes("is-popping"), true);
+
+const globalsSource = fs.readFileSync(
+  path.join(__dirname, "../app/globals.css"),
+  "utf8",
+);
+assert.equal(globalsSource.includes('[data-reveal="pending"]'), true);
+assert.equal(globalsSource.includes("@keyframes routeStageEnter"), true);
+assert.equal(globalsSource.includes("@keyframes basketBadgePop"), true);
+
+for (const animatedPage of [
+  "../app/page.tsx",
+  "../app/how-it-works/page.tsx",
+  "../app/about/page.tsx",
+  "../app/terms/page.tsx",
+]) {
+  assert.equal(
+    fs.readFileSync(path.join(__dirname, animatedPage), "utf8").includes("<Reveal"),
+    true,
+    `Expected <Reveal in ${animatedPage}`,
+  );
+}
+
+for (const transactionalPage of [
+  "../app/request-quote/page.tsx",
+  "../app/quote/[reference]/page.tsx",
+  "../app/order/[token]/page.tsx",
+]) {
+  assert.equal(
+    fs
+      .readFileSync(path.join(__dirname, transactionalPage), "utf8")
+      .includes("<Reveal"),
+    false,
+    `Expected NO scroll-reveal gating on transactional page ${transactionalPage}`,
+  );
+}
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite.",
 );

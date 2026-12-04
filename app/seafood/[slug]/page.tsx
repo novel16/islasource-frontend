@@ -18,6 +18,7 @@ import {
 } from "@/lib/site-settings";
 import { breadcrumbSchema, productSchema } from "@/lib/structured-data";
 import { JsonLd } from "@/components/json-ld";
+import { Reveal } from "@/components/ui/reveal";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import { ProductGalleryCarousel } from "@/components/product-gallery-carousel";
 import { ProductRequest } from "@/components/product-request";
@@ -209,15 +210,15 @@ async function ProductDetails({
       />
       {related.length > 0 && (
         <section className="related-products">
-          <div className="section-heading">
+          <Reveal className="section-heading">
             <div>
               <Eyebrow>MAKE IT AN ISLAND SPREAD</Eyebrow>
               <h2>A few more good things.</h2>
             </div>
-          </div>
+          </Reveal>
           <div className="product-grid">
-            {related.map((item) => (
-              <ProductCard key={item.id} product={item} />
+            {related.map((item, index) => (
+              <ProductCard key={item.id} product={item} stagger={index} />
             ))}
           </div>
         </section>

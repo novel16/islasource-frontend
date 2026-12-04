@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { BlogPostCard } from "@/components/blog-feed";
 import { JsonLd } from "@/components/json-ld";
 import { ProductGalleryCarousel } from "@/components/product-gallery-carousel";
+import { Reveal } from "@/components/ui/reveal";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
 import {
   buildBlogCarouselSlides,
@@ -145,7 +146,7 @@ async function BlogPostDetails({
 
       {recent.length > 0 && (
         <section className="related-products">
-          <div className="section-heading">
+          <Reveal className="section-heading">
             <div>
               <Eyebrow>MORE FROM THE BOATS</Eyebrow>
               <h2>Recent island updates.</h2>
@@ -153,10 +154,10 @@ async function BlogPostDetails({
             <ButtonLink href="/blog" variant="outline">
               All stories
             </ButtonLink>
-          </div>
+          </Reveal>
           <div className="product-grid blog-grid">
-            {recent.map((item) => (
-              <BlogPostCard key={item.id} post={item} />
+            {recent.map((item, index) => (
+              <BlogPostCard key={item.id} post={item} stagger={index % 4} />
             ))}
           </div>
         </section>
