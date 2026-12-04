@@ -39,6 +39,40 @@ export type HomepageSettings = {
   story_image_alt: string;
 };
 
+export type ManualPaymentWallet = "gcash" | "maya";
+
+export type ManualPaymentAccount = {
+  enabled: boolean;
+  account_name: string;
+  account_number: string;
+  qr_image: string;
+  instructions: string;
+};
+
+export type ManualPaymentSettings = Record<
+  ManualPaymentWallet,
+  ManualPaymentAccount
+>;
+
+export const defaultManualPayments: ManualPaymentSettings = {
+  gcash: {
+    enabled: true,
+    account_name: "IslaSource Seafoods",
+    account_number: "",
+    qr_image: "",
+    instructions:
+      "Scan the GCash QR code or copy the mobile number, send the exact order total, then upload your downloaded receipt or screenshot below.",
+  },
+  maya: {
+    enabled: true,
+    account_name: "IslaSource Seafoods",
+    account_number: "",
+    qr_image: "",
+    instructions:
+      "Scan the Maya QR code or copy the mobile number, send the exact order total, then upload your downloaded receipt or screenshot below.",
+  },
+};
+
 export type PublicSiteSettings = {
   business_name: string;
   contact_email: string;
@@ -47,9 +81,36 @@ export type PublicSiteSettings = {
   island_min_kg: number;
   cebu_min_kg: number;
   ai_assistant_enabled: boolean;
+  manual_payments?: ManualPaymentSettings;
   homepage: HomepageSettings;
   terms_sections: TermsSection[];
 };
+
+export function normalizeManualPayments(
+  source?: Partial<ManualPaymentSettings> | null,
+): ManualPaymentSettings {
+  return {
+    gcash: {
+      ...defaultManualPayments.gcash,
+      ...(source?.gcash ?? {}),
+      enabled: source?.gcash?.enabled ?? defaultManualPayments.gcash.enabled,
+    },
+    maya: {
+      ...defaultManualPayments.maya,
+      ...(source?.maya ?? {}),
+      enabled: source?.maya?.enabled ?? defaultManualPayments.maya.enabled,
+    },
+  };
+}
+
+export function qrImageSrc(path?: string | null): string {
+  const clean = (path ?? "").trim();
+  if (/^\/?storage\/products\/[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(clean)) {
+    const normalized = clean.startsWith("/") ? clean : `/${clean}`;
+    return new URL(normalized, new URL(API_BASE_URL).origin).toString();
+  }
+  return "";
+}
 
 const builtInSiteImages = [
   "/images/hero-seafood.jpg",
@@ -182,12 +243,12 @@ export const defaultPublicSiteSettings: PublicSiteSettings = {
     {
       id: "payments-refunds",
       number: "03",
-      title: "100% upfront payment (PayMongo QR Ph) & refund policy",
+      title: "100% upfront payment (GCash & Maya) & refund policy",
       paragraphs: [
-        "Submitting a quote request is free and carries no obligation. Once you accept a quotation, 100% full upfront payment via PayMongo QR Ph Hosted Checkout is required before we purchase your seafood from island suppliers. Cash on delivery (COD) and partial deposits are not offered.",
+        "Submitting a quote request is free and carries no obligation. Once you accept a quotation, 100% full upfront payment via GCash or Maya (scan our static QR code or transfer to our listed mobile number on your private order page, then upload your receipt for admin verification) is required before we purchase your seafood from island suppliers. Cash on delivery (COD) and partial deposits are not offered.",
       ],
       bullets: [
-        "Before supplier purchase: You may decline a quotation or cancel an unpaid order at no cost. If you have already paid via QR Ph and sudden rough seas or supply shortages prevent us from buying your catch, you may choose either a rescheduled catch date or a full refund.",
+        "Before supplier purchase: You may decline a quotation or cancel an unpaid order at no cost. If you have already paid and sudden rough seas or supply shortages prevent us from buying your catch, you may choose either a rescheduled catch date or a full refund.",
         "After supplier purchase & packing: Because fresh and frozen seafood are perishable and bought specifically for your confirmed order, paid orders that have already been procured from suppliers or packed on Bantayan Island are strictly non-cancellable and non-refundable.",
       ],
     },
@@ -216,7 +277,7 @@ export const defaultPublicSiteSettings: PublicSiteSettings = {
       title: "Guest privacy & payment security",
       paragraphs: [
         "No customer account is required. We collect only your name, email address, mobile number, Cebu/Bantayan pickup location, and order notes to prepare quotations, coordinate terminal pickup, and send transactional email updates.",
-        "QR Ph payments are processed directly by PayMongo on their encrypted checkout page. IslaSource Seafoods never sees or stores your bank login, card, or e-wallet PIN credentials, and we never sell your contact details to third parties.",
+        "Uploaded GCash/Maya payment receipts are stored in private server storage accessible only to IslaSource Seafoods admins and your private order link. IslaSource Seafoods never asks for your MPIN, OTP, or wallet password, and we never sell your contact details to third parties.",
       ],
       bullets: [],
     },

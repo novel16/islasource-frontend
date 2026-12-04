@@ -7,7 +7,7 @@ import { breadcrumbSchema, faqPageSchema } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
   "How it works",
-  "From a guest quote request to supplier sourcing, quotation approval, full QR Ph payment, and Cebu terminal pickup. Understand how IslaSource Seafoods sources on demand.",
+  "From a guest quote request to supplier sourcing, quotation approval, full payment via GCash or Maya, and Cebu terminal pickup. Understand how IslaSource Seafoods sources on demand.",
   "/how-it-works",
 );
 const steps = [
@@ -29,7 +29,7 @@ const steps = [
   {
     title: "We take it from there.",
     description:
-      "After you approve the quotation and complete full payment via PayMongo QR Ph, we immediately begin sourcing, packing, and delivery. Follow your order progress anytime on your private order link.",
+      "After you approve the quotation, choose GCash or Maya on your order page, send the exact total, and upload your receipt. Once verified, we immediately begin sourcing, packing, and delivery.",
   },
 ];
 const questions = [
@@ -63,7 +63,7 @@ const questions = [
   },
   {
     q: "When do I pay?",
-    a: "There’s no payment to request a quote. After we source your items and email your quotation, you review the prices, delivery fee, and validity window first. Once you accept, full payment via PayMongo QR Ph starts sourcing immediately.",
+    a: "There’s no payment to request a quote. After we source your items and email your quotation, you review the prices, delivery fee, and validity window first. Once you accept, pay in full via GCash or Maya and upload your receipt for verification to start sourcing immediately.",
   },
   {
     q: "How long is my quotation valid?",

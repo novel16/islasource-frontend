@@ -31,6 +31,10 @@ export const apiEndpoints = {
     `/orders/${encodeURIComponent(token)}/checkout`,
   orderVerifyPayment: (token: string) =>
     `/orders/${encodeURIComponent(token)}/verify-payment`,
+  orderManualPayment: (token: string) =>
+    `/orders/${encodeURIComponent(token)}/manual-payment`,
+  orderPaymentProof: (token: string, paymentId: number) =>
+    `/orders/${encodeURIComponent(token)}/payments/${paymentId}/proof`,
   orderMessages: (token: string) =>
     `/orders/${encodeURIComponent(token)}/messages`,
   orderReceive: (token: string) =>

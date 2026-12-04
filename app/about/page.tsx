@@ -24,7 +24,7 @@ const questions = [
   {
     question: "Do you keep your own seafood stocks?",
     answer:
-      "No. We don’t keep our own seafood inventory. We begin checking suppliers when you send a quote request, then procure the confirmed order after you approve the quotation and complete full payment via QR Ph.",
+      "No. We don’t keep our own seafood inventory. We begin checking suppliers when you send a quote request, then procure the confirmed order after you approve the quotation and complete full payment via GCash or Maya.",
   },
   {
     question: "Are you the fishermen or producers?",
@@ -123,7 +123,7 @@ export default function AboutPage() {
           <p>
             We don’t keep our own stocks of seafood. Your quote request starts
             the supplier search. After you approve the confirmed details and
-            complete full QR Ph payment, we arrange procurement for your order.
+            complete full payment via GCash or Maya, we arrange procurement for your order.
           </p>
         </Reveal>
         <Reveal as="article" stagger={2}>

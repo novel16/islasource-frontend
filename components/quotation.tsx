@@ -330,10 +330,11 @@ function LiveQuotation({ token }: { token: string }) {
               </div>
               <div>
                 <Icon name="shield" size={20} />
-                <h3>Full payment via QR Ph</h3>
+                <h3>Full upfront payment</h3>
                 <p>
-                  Full payment of {money(quote.total_centavos)} via PayMongo QR
-                  Ph confirms your order and begins sourcing on Bantayan Island.
+                  Full payment of {money(quote.total_centavos)} via GCash or
+                  Maya confirms your order and begins sourcing on Bantayan
+                  Island.
                 </p>
               </div>
               <div>
@@ -341,7 +342,7 @@ function LiveQuotation({ token }: { token: string }) {
                 <h3>Quotation terms</h3>
                 <p className="quote-terms-text">
                   {quote.terms ||
-                    "Sourced fresh to order from Bantayan Island after your full QR Ph payment is confirmed."}
+                    "Sourced fresh to order from Bantayan Island after your full payment is confirmed."}
                 </p>
               </div>
             </div>
@@ -358,8 +359,8 @@ function LiveQuotation({ token }: { token: string }) {
               <h2>Review and confirm.</h2>
               <p>
                 Accept this quotation before{" "}
-                {validUntilText || "it expires"} to proceed directly to PayMongo
-                QR Ph checkout for full payment.
+                {validUntilText || "it expires"} to proceed to payment (GCash or
+                Maya) and lock in your order.
               </p>
             </>
           )}
@@ -372,8 +373,8 @@ function LiveQuotation({ token }: { token: string }) {
                 {quote.accepted_at
                   ? ` on ${formatDateTime(quote.accepted_at)}`
                   : ""}
-                . Continue to your order page to complete full payment via
-                PayMongo QR Ph or check order progress.
+                . Proceed to payment to choose GCash or Maya, upload your
+                receipt, and track your order.
               </p>
             </>
           )}
@@ -426,7 +427,7 @@ function LiveQuotation({ token }: { token: string }) {
           <div className="deposit-amount">
             <span>Total due (100% Full Payment)</span>
             <strong>{money(quote.total_centavos)}</strong>
-            <small>Paid via PayMongo QR Ph after acceptance</small>
+            <small>Choose GCash or Maya on the next step</small>
           </div>
 
           {quote.status === "Sent" && (
@@ -449,7 +450,7 @@ function LiveQuotation({ token }: { token: string }) {
                     rel="noopener noreferrer"
                     className="inline-policy-link"
                   >
-                    100% QR Ph Payment, Terminal Pickup &amp; Refund Terms
+                    100% Upfront Payment, Terminal Pickup &amp; Refund Terms
                   </Link>
                   .
                 </span>
@@ -528,13 +529,13 @@ function LiveQuotation({ token }: { token: string }) {
                   arrow
                   className="full-width"
                 >
-                  Continue to QR Ph Payment &amp; Order
+                  Proceed to payment
                 </ButtonLink>
               ) : (
                 <div className="soft-note" role="status">
                   <Icon name="check" size={18} />
                   <div>
-                    <strong>Next: Full payment via QR Ph</strong>
+                    <strong>Next: Proceed to payment</strong>
                     <p>
                       Total due: {money(quote.total_centavos)}. Sourcing begins
                       as soon as payment is verified.

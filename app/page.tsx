@@ -135,7 +135,7 @@ function HomeSections({
                 n: "03",
                 icon: "check" as const,
                 title: "You give the go-ahead",
-                text: "Review your personal quotation. Approve the details and complete full payment via QR Ph.",
+                text: "Review your personal quotation. Approve the details and complete full payment via GCash or Maya.",
               },
               {
                 n: "04",

@@ -13,7 +13,7 @@ import {
 
 export const metadata = pageMetadata(
   "Terms, pickup rules & privacy policy",
-  "Terms and conditions, Bantayan Island and Cebu terminal pickup rules (Ceres North Bus Terminal and Jessamae island trucking), 100% QR Ph payment and perishable refund policy, and guest privacy policy.",
+  "Terms and conditions, Bantayan Island and Cebu terminal pickup rules (Ceres North Bus Terminal and Jessamae island trucking), 100% upfront GCash & Maya payment and perishable refund policy, and guest privacy policy.",
   "/terms",
 );
 
@@ -72,13 +72,13 @@ export default function TermsPage() {
           <em>from island to terminal.</em>
         </h1>
         <p>
-          How on-demand seafood sourcing, 100% QR Ph payment, Cebu North Bus
-          Terminal &amp; Jessamae trucking pickup, perishable refunds, and guest
-          privacy work at IslaSource Seafoods.
+          How on-demand seafood sourcing, 100% upfront GCash &amp; Maya payment,
+          Cebu North Bus Terminal &amp; Jessamae trucking pickup, perishable
+          refunds, and guest privacy work at IslaSource Seafoods.
         </p>
         <nav className="policy-nav" aria-label="Policy sections">
           <a href="#delivery-pickup">Cebu &amp; Terminal Pickup</a>
-          <a href="#payments-refunds">QR Ph Payment &amp; Refunds</a>
+          <a href="#payments-refunds">Payment &amp; Refunds</a>
           <a href="#inspection">2-Hour Inspection</a>
           <a href="#privacy">Privacy Policy</a>
         </nav>

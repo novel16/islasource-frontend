@@ -41,6 +41,8 @@ const {
   MAX_HERO_SLIDES,
   HERO_CAROUSEL_INTERVAL_MS,
   defaultPublicSiteSettings,
+  normalizeManualPayments,
+  qrImageSrc,
   resolveHeroSlides,
   siteImageSrc,
 } = require("../lib/site-settings.ts");
@@ -48,7 +50,10 @@ const { isLiveQuoteToken } = require("../lib/quotations.ts");
 const {
   isLiveOrderToken,
   isSafePayMongoCheckoutUrl,
+  isAcceptedProofFile,
+  MAX_PAYMENT_PROOF_BYTES,
   orderAttachmentSrc,
+  publicOrderPaymentProofUrl,
 } = require("../lib/orders.ts");
 
 assert.equal(validQuantity(0.5), true);
@@ -759,6 +764,7 @@ for (const transactionalPage of [
   "../app/request-quote/page.tsx",
   "../app/quote/[reference]/page.tsx",
   "../app/order/[token]/page.tsx",
+  "../app/order/[token]/pay/page.tsx",
 ]) {
   assert.equal(
     fs
@@ -769,6 +775,51 @@ for (const transactionalPage of [
   );
 }
 
+// Manual GCash & Maya payment flow checks
+assert.equal(MAX_PAYMENT_PROOF_BYTES, 8 * 1024 * 1024);
+assert.equal(isAcceptedProofFile({ name: "GCash_20261204", type: "", size: 12000 }), true);
+assert.equal(isAcceptedProofFile({ name: "receipt.pdf", type: "application/pdf", size: 50000 }), true);
+assert.equal(isAcceptedProofFile({ name: "IMG_102.HEIC", type: "image/heic", size: 250000 }), true);
+assert.equal(isAcceptedProofFile({ name: "huge.png", type: "image/png", size: 9 * 1024 * 1024 }), false);
+assert.equal(isAcceptedProofFile({ name: "script.php", type: "text/x-php", size: 512 }), false);
+assert.equal(
+  apiEndpoints.orderManualPayment("tok123"),
+  "/orders/tok123/manual-payment",
+);
+assert.match(
+  publicOrderPaymentProofUrl("tok123", 42, "http://127.0.0.1:8000"),
+  /\/api\/v1\/orders\/tok123\/payments\/42\/proof$/,
+);
+assert.equal(normalizeManualPayments(undefined).gcash.enabled, true);
+assert.equal(normalizeManualPayments(undefined).maya.enabled, true);
+assert.match(
+  qrImageSrc("/storage/products/gcash_qr_1.png"),
+  /\/storage\/products\/gcash_qr_1\.png$/,
+);
+assert.equal(qrImageSrc("https://evil.example/qr.png"), "");
+assert.equal(
+  fs.existsSync(path.join(__dirname, "../app/order/[token]/pay/page.tsx")),
+  true,
+);
+assert.equal(
+  fs.existsSync(path.join(__dirname, "../components/order-payment-view.tsx")),
+  true,
+);
+const quotationViewSource = fs.readFileSync(
+  path.join(__dirname, "../components/quotation.tsx"),
+  "utf8",
+);
+assert.equal(quotationViewSource.includes("Proceed to payment"), true);
+assert.equal(quotationViewSource.includes("Continue to QR Ph"), false);
+assert.equal(quotationViewSource.includes("PayMongo QR Ph"), false);
+
+const orderViewPaymentSource = fs.readFileSync(
+  path.join(__dirname, "../components/order-view.tsx"),
+  "utf8",
+);
+assert.equal(orderViewPaymentSource.includes("QR Ph (Online Checkout)"), true);
+assert.equal(orderViewPaymentSource.includes("wallet-unavailable-pill"), true);
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite, manual GCash/Maya payment flow.",
 );

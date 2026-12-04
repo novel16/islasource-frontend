@@ -1,24 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { deliveryLabel, money } from "@/lib/basket";
 import {
   confirmOrderReceived,
   getPublicOrder,
   isLiveOrderToken,
-  isSafePayMongoCheckoutUrl,
   orderAttachmentSrc,
+  publicOrderPaymentProofUrl,
   sendPublicOrderMessage,
-  startOrderQrPhCheckout,
   submitPublicOrderReview,
-  verifyOrderPayment,
+  type ManualPaymentWallet,
   type PublicOrder,
   type PublicOrderMessage,
   type PublicOrderStatus,
 } from "@/lib/orders";
 import { PublicApiError } from "@/lib/products";
+import {
+  defaultPublicSiteSettings,
+  getPublicSiteSettings,
+  normalizeManualPayments,
+  type ManualPaymentSettings,
+} from "@/lib/site-settings";
 import { JourneySteps } from "./journey-shared";
 import { Icon } from "./ui/icon";
 import { Badge, ButtonLink } from "./ui/shared";
@@ -38,15 +43,32 @@ function formatDateTime(iso: string | null): string {
   }).format(parsed);
 }
 
-function statusBadge(status: PublicOrderStatus): {
+function statusBadge(
+  status: PublicOrderStatus,
+  paymentStatus?: PublicOrder["payment_status"],
+): {
   label: string;
   className: string;
   icon: "check" | "clock" | "truck" | "close";
 } {
   switch (status) {
     case "Awaiting Payment":
+      if (paymentStatus === "Under Review") {
+        return {
+          label: "Receipt under admin review",
+          className: "status-badge-warn",
+          icon: "clock",
+        };
+      }
+      if (paymentStatus === "Rejected") {
+        return {
+          label: "Receipt needs re-upload",
+          className: "status-badge-warn",
+          icon: "clock",
+        };
+      }
       return {
-        label: "Awaiting QR Ph payment",
+        label: "Awaiting GCash / Maya payment",
         className: "status-badge-warn",
         icon: "clock",
       };
@@ -109,17 +131,22 @@ export function OrderView({ token }: { token: string }) {
 }
 
 function LiveOrderView({ token }: { token: string }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const paymentParam = searchParams.get("payment");
+  const submittedParam = searchParams.get("submitted");
 
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<PublicOrder | null>(null);
+  const [wallets, setWallets] = useState<ManualPaymentSettings>(() =>
+    normalizeManualPayments(defaultPublicSiteSettings.manual_payments),
+  );
+  const [selectedWallet, setSelectedWallet] =
+    useState<ManualPaymentWallet>("gcash");
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const [redirecting, setRedirecting] = useState(false);
-  const [verifying, setVerifying] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [agreedToPayTerms, setAgreedToPayTerms] = useState(false);
   const [actionError, setActionError] = useState("");
   const [messageBody, setMessageBody] = useState("");
@@ -142,18 +169,23 @@ function LiveOrderView({ token }: { token: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const shouldVerify = paymentParam === "success";
 
-    const load = shouldVerify
-      ? verifyOrderPayment(token).catch(() =>
-          getPublicOrder(token, controller.signal),
-        )
-      : getPublicOrder(token, controller.signal);
-
-    load
-      .then((loaded) => {
+    Promise.all([
+      getPublicOrder(token, controller.signal),
+      getPublicSiteSettings(controller.signal).catch(
+        () => defaultPublicSiteSettings,
+      ),
+    ])
+      .then(([loaded, settings]) => {
         if (controller.signal.aborted) return;
+        const normalized = normalizeManualPayments(settings.manual_payments);
         setOrder(loaded);
+        setWallets(normalized);
+        if (!normalized.gcash.enabled && normalized.maya.enabled) {
+          setSelectedWallet("maya");
+        } else {
+          setSelectedWallet("gcash");
+        }
         setError("");
         setNotFound(false);
         setLoading(false);
@@ -175,7 +207,7 @@ function LiveOrderView({ token }: { token: string }) {
       });
 
     return () => controller.abort();
-  }, [token, attempt, paymentParam]);
+  }, [token, attempt]);
 
   function retry() {
     setLoading(true);
@@ -184,46 +216,30 @@ function LiveOrderView({ token }: { token: string }) {
     setAttempt((n) => n + 1);
   }
 
-  async function handlePayNow() {
-    if (!order || !agreedToPayTerms || redirecting || verifying) return;
-    setRedirecting(true);
-    setActionError("");
-    try {
-      const { checkout_url } = await startOrderQrPhCheckout(token);
-      if (!isSafePayMongoCheckoutUrl(checkout_url)) {
-        throw new Error("Unexpected checkout redirect URL.");
-      }
-      window.location.assign(checkout_url);
-    } catch (err) {
-      setRedirecting(false);
-      setActionError(
-        err instanceof PublicApiError
-          ? err.message
-          : "We couldn’t open PayMongo QR Ph checkout right now. Please try again.",
-      );
+  function handleProceedToManualPay() {
+    if (!order || !agreedToPayTerms) return;
+    if (!wallets[selectedWallet].enabled) {
+      setActionError("Please select an available payment wallet.");
+      return;
     }
+    router.push(`/order/${token}/pay?method=${selectedWallet}`);
   }
 
-  async function handleCheckPayment() {
-    if (!order || verifying || redirecting) return;
-    setVerifying(true);
+  async function handleRefreshOrderStatus() {
+    if (!order || refreshing) return;
+    setRefreshing(true);
     setActionError("");
     try {
-      const updated = await verifyOrderPayment(token);
+      const updated = await getPublicOrder(token);
       setOrder(updated);
-      if (updated.payment_status !== "Paid") {
-        setActionError(
-          "Payment hasn’t confirmed yet. If you just completed QR Ph payment, wait a few seconds and check again.",
-        );
-      }
     } catch (err) {
       setActionError(
         err instanceof PublicApiError
           ? err.message
-          : "We couldn’t check payment status right now. Please try again.",
+          : "We couldn’t refresh your order status right now. Please try again.",
       );
     } finally {
-      setVerifying(false);
+      setRefreshing(false);
     }
   }
 
@@ -306,13 +322,7 @@ function LiveOrderView({ token }: { token: string }) {
   }
 
   if (loading) {
-    return (
-      <div className="loading-text">
-        {paymentParam === "success"
-          ? "Confirming your PayMongo QR Ph payment…"
-          : "Loading your order…"}
-      </div>
-    );
+    return <div className="loading-text">Loading your order…</div>;
   }
 
   if (notFound) {
@@ -344,10 +354,20 @@ function LiveOrderView({ token }: { token: string }) {
     );
   }
 
-  const badge = statusBadge(order.status);
+  const badge = statusBadge(order.status, order.payment_status);
   const isPaid = order.payment_status === "Paid";
+  const isUnderReview = order.payment_status === "Under Review";
+  const isRejected = order.payment_status === "Rejected";
   const isRefunded =
     order.payment_status === "Refunded" || order.status === "Refunded";
+  const enabledWallets = (["gcash", "maya"] as const).filter(
+    (w) => wallets[w].enabled,
+  );
+  const latestManualPayment = order.manual_payments?.[0] ?? null;
+  const latestRejectedPayment = isRejected
+    ? (order.manual_payments?.find((p) => p.status === "Rejected") ?? null)
+    : null;
+  const paidMethodLabel = order.payment_method || "GCash / Maya";
   const messages = order.messages ?? [];
   const messagingOpen =
     order.status !== "Completed" &&
@@ -393,7 +413,7 @@ function LiveOrderView({ token }: { token: string }) {
               {isRefunded
                 ? "Refunded"
                 : isPaid
-                  ? "Paid in full via PayMongo QR Ph"
+                  ? `Paid in full via ${paidMethodLabel}`
                   : order.payment_status}
             </strong>
           </div>
@@ -419,7 +439,11 @@ function LiveOrderView({ token }: { token: string }) {
               ? "Your order was refunded."
               : isPaid
                 ? "Your island order is underway."
-                : "Complete full payment."}
+                : isUnderReview
+                  ? "We’re verifying your payment."
+                  : isRejected
+                    ? "Please re-upload your payment receipt."
+                    : "Choose your payment wallet."}
           </h1>
           <p>
             {order.reference} <span className="inline-divider">/</span> Quote{" "}
@@ -444,7 +468,7 @@ function LiveOrderView({ token }: { token: string }) {
                     <Icon name="check" size={14} />
                   </span>
                   <div>
-                    <h3>Full payment verified via QR Ph</h3>
+                    <h3>Full payment verified via {paidMethodLabel}</h3>
                     <p>
                       {order.paid_at
                         ? `Confirmed on ${formatDateTime(order.paid_at)}.`
@@ -837,7 +861,7 @@ function LiveOrderView({ token }: { token: string }) {
                   {isRefunded
                     ? "Total refunded"
                     : isPaid
-                      ? "Total paid (QR Ph)"
+                      ? `Total paid (${paidMethodLabel})`
                       : "Total amount due"}
                 </strong>
                 <strong>{money(order.total_centavos)}</strong>
@@ -992,78 +1016,203 @@ function LiveOrderView({ token }: { token: string }) {
         </div>
 
         <aside className="panel deposit-summary no-print">
-          {order.status === "Awaiting Payment" && !isPaid && (
+          {order.status === "Awaiting Payment" && isUnderReview && (
             <>
-              <span className="eyebrow">PAY VIA QR PH</span>
-              <h2>Full payment starts sourcing.</h2>
+              <span className="eyebrow">RECEIPT SUBMITTED · LOCKED</span>
+              <h2>Payment under admin review.</h2>
               <p>
-                Pay the full amount via PayMongo QR Ph (compatible with GCash,
-                Maya, BPI, BDO, UnionBank, and other QR Ph apps). Sourcing
-                begins as soon as payment is confirmed.
+                {submittedParam
+                  ? `Thank you! Your ${submittedParam === "maya" ? "Maya" : "GCash"} receipt has been received.`
+                  : "Your payment receipt has been submitted and is currently being verified by our team."}
               </p>
               <div className="deposit-amount">
-                <span>Full payment due</span>
+                <span>Submitted via {latestManualPayment?.method_label || paidMethodLabel}</span>
                 <strong>{money(order.total_centavos)}</strong>
-                <small>Payment method: QR Ph (PayMongo Checkout)</small>
+                <small>
+                  {latestManualPayment?.submitted_at
+                    ? `Uploaded on ${formatDateTime(latestManualPayment.submitted_at)}`
+                    : "Awaiting admin verification"}
+                </small>
               </div>
               <div className="quote-action-stack">
-                {paymentParam === "cancelled" && (
-                  <p className="small-note" role="status">
-                    QR Ph checkout was cancelled. You can retry payment anytime
-                    below.
+                {latestManualPayment?.reference_number && (
+                  <p className="small-note">
+                    <strong>Reference #:</strong>{" "}
+                    {latestManualPayment.reference_number}
                   </p>
                 )}
+                <div className="soft-note" role="status">
+                  <Icon name="shield" size={17} />
+                  <div>
+                    <strong>Upload locked during review</strong>
+                    <p>
+                      To keep verification secure, re-uploading is disabled
+                      while our admin checks your transfer. We’ll email you as
+                      soon as it’s approved (or unlock upload if a clearer copy
+                      is needed).
+                    </p>
+                  </div>
+                </div>
+                {latestManualPayment?.has_proof && (
+                  <a
+                    href={publicOrderPaymentProofUrl(
+                      token,
+                      latestManualPayment.id,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="button button-outline full-width"
+                  >
+                    View submitted receipt
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="button button-primary full-width"
+                  disabled={refreshing}
+                  onClick={() => void handleRefreshOrderStatus()}
+                >
+                  {refreshing ? "Checking status…" : "Refresh verification status"}
+                </button>
                 {actionError && (
                   <p className="form-error" role="alert">
                     {actionError}
                   </p>
                 )}
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={agreedToPayTerms}
-                    disabled={redirecting || verifying}
-                    onChange={(event) => {
-                      setAgreedToPayTerms(event.target.checked);
-                      if (actionError) setActionError("");
-                    }}
-                  />
-                  <span>
-                    I confirm timely pickup at Cebu North Bus Terminal /
-                    trucking hub and agree to the{" "}
-                    <Link
-                      href="/terms#payments-refunds"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-policy-link"
+              </div>
+            </>
+          )}
+
+          {order.status === "Awaiting Payment" && !isPaid && !isUnderReview && (
+            <>
+              <span className="eyebrow">CHOOSE PAYMENT METHOD</span>
+              <h2>Full payment starts sourcing.</h2>
+              <p>
+                Select <strong>GCash</strong> or <strong>Maya</strong> below,
+                then proceed to view our QR code / account number and upload
+                your receipt.
+              </p>
+              <div className="deposit-amount">
+                <span>Full payment due</span>
+                <strong>{money(order.total_centavos)}</strong>
+                <small>100% upfront payment · Admin verified</small>
+              </div>
+              <div className="quote-action-stack">
+                {latestRejectedPayment && (
+                  <div className="manual-reject-alert compact" role="alert">
+                    <Icon name="close" size={16} />
+                    <div>
+                      <strong>Previous receipt was not approved</strong>
+                      <p>{latestRejectedPayment.rejection_reason}</p>
+                    </div>
+                  </div>
+                )}
+                {enabledWallets.length > 0 ? (
+                  <>
+                    <div
+                      className="wallet-choice-list"
+                      role="radiogroup"
+                      aria-label="Choose payment method"
                     >
-                      100% QR Ph Payment &amp; Perishable No-Refund Policy
-                    </Link>{" "}
-                    once sourced.
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  className="button button-primary full-width"
-                  disabled={!agreedToPayTerms || redirecting || verifying}
-                  onClick={() => void handlePayNow()}
-                >
-                  {redirecting
-                    ? "Redirecting to PayMongo…"
-                    : `Pay ${money(order.total_centavos)} via QR Ph`}
-                  {!redirecting && <Icon name="arrow" size={18} />}
-                </button>
-                <button
-                  type="button"
-                  className="button button-outline full-width"
-                  disabled={redirecting || verifying}
-                  onClick={() => void handleCheckPayment()}
-                >
-                  {verifying ? "Checking payment…" : "I already paid — refresh status"}
-                </button>
+                      {enabledWallets.map((wallet) => {
+                        const label = wallet === "gcash" ? "GCash" : "Maya";
+                        const active = selectedWallet === wallet;
+                        return (
+                          <label
+                            key={wallet}
+                            className={`wallet-choice-card${active ? " is-selected" : ""}`}
+                          >
+                            <input
+                              type="radio"
+                              name="manual-payment-wallet"
+                              value={wallet}
+                              checked={active}
+                              onChange={() => {
+                                setSelectedWallet(wallet);
+                                if (actionError) setActionError("");
+                              }}
+                            />
+                            <div>
+                              <strong>{label}</strong>
+                              <small>
+                                Scan QR or copy number · Upload receipt
+                              </small>
+                            </div>
+                          </label>
+                        );
+                      })}
+                      <div
+                        className="wallet-choice-card is-disabled"
+                        aria-disabled="true"
+                      >
+                        <input
+                          type="radio"
+                          name="manual-payment-wallet"
+                          value="qrph"
+                          disabled
+                          aria-label="QR Ph online checkout (unavailable)"
+                        />
+                        <div className="wallet-choice-meta">
+                          <div className="wallet-choice-title-row">
+                            <strong>QR Ph (Online Checkout)</strong>
+                            <span className="wallet-unavailable-pill">
+                              Unavailable
+                            </span>
+                          </div>
+                          <small>
+                            Temporarily disabled — please use GCash or Maya
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+                    {actionError && (
+                      <p className="form-error" role="alert">
+                        {actionError}
+                      </p>
+                    )}
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={agreedToPayTerms}
+                        onChange={(event) => {
+                          setAgreedToPayTerms(event.target.checked);
+                          if (actionError) setActionError("");
+                        }}
+                      />
+                      <span>
+                        I confirm timely pickup at Cebu North Bus Terminal /
+                        trucking hub and agree to the{" "}
+                        <Link
+                          href="/terms#payments-refunds"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-policy-link"
+                        >
+                          100% Upfront Payment &amp; Perishable No-Refund Policy
+                        </Link>{" "}
+                        once sourced.
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      className="button button-primary full-width"
+                      disabled={!agreedToPayTerms}
+                      onClick={handleProceedToManualPay}
+                    >
+                      Proceed to{" "}
+                      {selectedWallet === "maya" ? "Maya" : "GCash"} Payment
+                      <Icon name="arrow" size={18} />
+                    </button>
+                  </>
+                ) : (
+                  <div className="soft-note">
+                    GCash and Maya payment channels are temporarily paused.
+                    Please send us a message on the left for payment assistance.
+                  </div>
+                )}
                 <p className="small-note centered">
                   <Icon name="shield" size={15} />
-                  Secured by PayMongo QR Ph Hosted Checkout
+                  Receipts are stored privately &amp; verified by IslaSource Admin
                 </p>
               </div>
             </>
@@ -1074,17 +1223,17 @@ function LiveOrderView({ token }: { token: string }) {
               <span className="eyebrow">PAYMENT CONFIRMED</span>
               <h2>Thank you!</h2>
               <p>
-                Your full QR Ph payment has been verified and a receipt has been
-                sent to your email. We’ll email you as your order moves from
-                sourcing to delivery.
+                Your full {paidMethodLabel} payment has been verified and a
+                receipt has been sent to your email. We’ll email you as your
+                order moves from sourcing to delivery.
               </p>
               <div className="deposit-amount">
-                <span>Paid in full via QR Ph</span>
+                <span>Paid in full via {paidMethodLabel}</span>
                 <strong>{money(order.paid_centavos)}</strong>
                 <small>
                   {order.paid_at
                     ? `Paid on ${formatDateTime(order.paid_at)}`
-                    : "Verified by PayMongo"}
+                    : "Verified by IslaSource Seafoods"}
                 </small>
               </div>
               <div className="quote-action-stack">

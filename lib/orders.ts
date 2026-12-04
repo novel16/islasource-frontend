@@ -43,12 +43,30 @@ export type PublicOrderReview = {
   created_at: string | null;
 };
 
+export type ManualPaymentWallet = "gcash" | "maya";
+
+export type PublicManualPayment = {
+  id: number;
+  payment_method: string;
+  method_label: string;
+  status: "Under Review" | "Paid" | "Rejected" | string;
+  reference_number: string;
+  has_proof: boolean;
+  proof_mime: string;
+  proof_original_name: string;
+  rejection_reason: string;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  paid_at: string | null;
+};
+
 export type PublicOrder = {
   reference: string;
   quotation_reference: string;
   status: PublicOrderStatus;
-  payment_status: "Unpaid" | "Paid" | "Refunded";
+  payment_status: "Unpaid" | "Under Review" | "Rejected" | "Paid" | "Refunded";
   payment_method: string;
+  manual_payments?: PublicManualPayment[];
   customer_name: string;
   delivery_location: string;
   requested_delivery_date: string | null;
@@ -83,6 +101,35 @@ const STORAGE_IMAGE_RE =
   /^\/?storage\/(?:order-messages|order-reviews|products)\/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$/i;
 const ALLOWED_MESSAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_MESSAGE_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_PAYMENT_PROOF_BYTES = 8 * 1024 * 1024;
+
+const ALLOWED_PROOF_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "application/pdf",
+  "application/octet-stream",
+  "",
+]);
+
+export function isAcceptedProofFile(file: Pick<File, "name" | "type" | "size">): boolean {
+  if (file.size <= 0 || file.size > MAX_PAYMENT_PROOF_BYTES) return false;
+  const mime = (file.type || "").toLowerCase();
+  if (ALLOWED_PROOF_MIMES.has(mime)) return true;
+  if (mime.startsWith("image/")) return true;
+  return /\.(jpe?g|png|webp|heic|heif|pdf)$/i.test(file.name);
+}
+
+export function publicOrderPaymentProofUrl(
+  token: string,
+  paymentId: number,
+  apiBase = API_BASE_URL,
+): string {
+  const cleanOrigin = apiBase.replace(/\/+$/, "").replace(/\/api\/v1$/i, "");
+  return `${cleanOrigin}/api/v1${apiEndpoints.orderPaymentProof(token, paymentId)}`;
+}
 
 export function isLiveOrderToken(value: string): boolean {
   return isLiveQuoteToken(value);
@@ -146,6 +193,49 @@ export async function verifyOrderPayment(token: string): Promise<PublicOrder> {
   const result = await publicApiRequest<{ data: PublicOrder }>(
     apiEndpoints.orderVerifyPayment(token),
     { method: "POST" },
+    orderNetworkError,
+  );
+  return result.data;
+}
+
+export async function submitManualOrderPayment(
+  token: string,
+  input: {
+    payment_method: ManualPaymentWallet;
+    reference_number?: string;
+    proof: File;
+  },
+): Promise<PublicOrder> {
+  if (input.proof.size > MAX_PAYMENT_PROOF_BYTES) {
+    throw new PublicApiError(
+      422,
+      "Receipt file must be 8 MB or smaller.",
+      { proof: ["Receipt file must be 8 MB or smaller."] },
+    );
+  }
+  if (!isAcceptedProofFile(input.proof)) {
+    throw new PublicApiError(
+      422,
+      "Upload a GCash/Maya receipt screenshot, downloaded image (JPG, PNG, WebP, HEIC), or PDF.",
+      {
+        proof: [
+          "Upload a GCash/Maya receipt screenshot, downloaded image (JPG, PNG, WebP, HEIC), or PDF.",
+        ],
+      },
+    );
+  }
+
+  const form = new FormData();
+  form.append("payment_method", input.payment_method);
+  const trimmedRef = (input.reference_number ?? "").trim();
+  if (trimmedRef) {
+    form.append("reference_number", trimmedRef);
+  }
+  form.append("proof", input.proof);
+
+  const result = await publicApiRequest<{ data: PublicOrder }>(
+    apiEndpoints.orderManualPayment(token),
+    { method: "POST", body: form },
     orderNetworkError,
   );
   return result.data;
