@@ -55,7 +55,10 @@ export function SiteFooter() {
           <div>
             <h3>Explore</h3>
             <Link href="/">Home</Link>
-            <Link href="/seafood">Our seafood</Link>
+            <Link href="/seafood">All seafood</Link>
+            <Link href="/seafood/fresh">Fresh Bantayan catch</Link>
+            <Link href="/seafood/dried">Danggit &amp; buwad</Link>
+            <Link href="/seafood/frozen">Frozen scallops</Link>
             <Link href="/blog">Island blog</Link>
             <Link href="/about">About us</Link>
             <Link href="/how-it-works">How it works</Link>

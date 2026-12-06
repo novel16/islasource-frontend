@@ -820,6 +820,117 @@ const orderViewPaymentSource = fs.readFileSync(
 assert.equal(orderViewPaymentSource.includes("QR Ph (Online Checkout)"), true);
 assert.equal(orderViewPaymentSource.includes("wallet-unavailable-pill"), true);
 
+// Cebu & Bantayan SEO core, duplicate title normalization, category pages, and blog internal linking
+const {
+  BRAND_NAME,
+  formatMetaTitle,
+  googleSiteVerification,
+  pageMetadata,
+} = require("../lib/seo.ts");
+const {
+  SEAFOOD_CATEGORY_LIST,
+  SEAFOOD_CATEGORY_PAGES,
+  categoryConfigForApiCategory,
+} = require("../lib/seafood-categories.ts");
+
+assert.equal(BRAND_NAME, "IslaSource Seafoods");
+assert.equal(
+  formatMetaTitle("Danggit Buwad (Dried) from Bantayan | IslaSource Seafoods"),
+  "Danggit Buwad (Dried) from Bantayan",
+);
+assert.equal(
+  formatMetaTitle(
+    "Danggit Buwad | IslaSource Seafoods | IslaSource Seafoods",
+  ),
+  "Danggit Buwad",
+);
+assert.equal(
+  formatMetaTitle("Fresh Alimasag (Lambay) - IslaSource"),
+  "Fresh Alimasag (Lambay)",
+);
+assert.equal(formatMetaTitle("IslaSource Seafoods"), "IslaSource Seafoods");
+assert.equal(typeof googleSiteVerification(), "string");
+
+const seoMeta = pageMetadata(
+  "Bantayan Danggit Buwad Supplier Cebu | IslaSource Seafoods",
+  "Sun-dried Bantayan danggit delivered to Cebu.",
+  "/seafood/dried",
+  "/images/dried-fish.jpg",
+);
+assert.equal(seoMeta.title, "Bantayan Danggit Buwad Supplier Cebu");
+assert.equal(
+  seoMeta.openGraph.title,
+  "Bantayan Danggit Buwad Supplier Cebu | IslaSource Seafoods",
+);
+assert.equal(seoMeta.twitter.card, "summary_large_image");
+assert.equal(
+  seoMeta.twitter.title,
+  "Bantayan Danggit Buwad Supplier Cebu | IslaSource Seafoods",
+);
+
+assert.equal(SEAFOOD_CATEGORY_LIST.length, 3);
+assert.equal(SEAFOOD_CATEGORY_PAGES.fresh.apiCategory, "Fresh seafood");
+assert.equal(SEAFOOD_CATEGORY_PAGES.dried.apiCategory, "Dried seafood");
+assert.equal(SEAFOOD_CATEGORY_PAGES.frozen.apiCategory, "Frozen seafood");
+assert.equal(
+  categoryConfigForApiCategory("Dried seafood")?.path,
+  "/seafood/dried",
+);
+
+for (const categoryPageFile of [
+  "../app/seafood/fresh/page.tsx",
+  "../app/seafood/dried/page.tsx",
+  "../app/seafood/frozen/page.tsx",
+]) {
+  assert.equal(
+    fs.existsSync(path.join(__dirname, categoryPageFile)),
+    true,
+    `Expected indexable category page ${categoryPageFile}`,
+  );
+}
+
+const catCollection = catalogCollectionSchema(
+  [{ name: "Danggit Buwad", slug: "danggit-buwad", image: "/images/dried-fish.jpg" }],
+  1,
+  {
+    name: "Bantayan Danggit & Buwad Supplier Cebu",
+    path: "/seafood/dried",
+    description: "Sun-dried Bantayan buwad.",
+  },
+);
+assert.equal(catCollection.name, "Bantayan Danggit & Buwad Supplier Cebu");
+assert.equal(catCollection.url.endsWith("/seafood/dried"), true);
+assert.equal(catCollection.description, "Sun-dried Bantayan buwad.");
+assert.equal(org.areaServed.includes("Cebu City"), true);
+
+const sitemapSource = fs.readFileSync(
+  path.join(__dirname, "../app/sitemap.ts"),
+  "utf8",
+);
+assert.equal(sitemapSource.includes("SEAFOOD_CATEGORY_LIST"), true);
+
+const footerSeoSource = fs.readFileSync(
+  path.join(__dirname, "../components/site-footer.tsx"),
+  "utf8",
+);
+assert.equal(footerSeoSource.includes('href="/seafood/fresh"'), true);
+assert.equal(footerSeoSource.includes('href="/seafood/dried"'), true);
+assert.equal(footerSeoSource.includes('href="/seafood/frozen"'), true);
+
+const blogSlugSeoSource = fs.readFileSync(
+  path.join(__dirname, "../app/blog/[slug]/page.tsx"),
+  "utf8",
+);
+assert.equal(blogSlugSeoSource.includes("getPublicProducts"), true);
+assert.equal(blogSlugSeoSource.includes("Shop featured island catch."), true);
+
+const layoutSeoSource = fs.readFileSync(
+  path.join(__dirname, "../app/layout.tsx"),
+  "utf8",
+);
+assert.equal(layoutSeoSource.includes("googleSiteVerification"), true);
+assert.equal(layoutSeoSource.includes("summary_large_image"), true);
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite, manual GCash/Maya payment flow.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite, manual GCash/Maya payment flow, Cebu/Bantayan SEO core & category pages.",
 );

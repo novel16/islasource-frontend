@@ -3,18 +3,24 @@ import { AiAssistantWidget } from "@/components/ai-assistant-widget";
 import { BasketProvider } from "@/components/basket-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { siteUrl } from "@/lib/seo";
+import { BRAND_NAME, googleSiteVerification, siteUrl } from "@/lib/seo";
 import "./globals.css";
+
+const googleVerification = googleSiteVerification();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "IslaSource Seafoods | Seafood Sourcing & Resale",
-    template: "%s | IslaSource Seafoods",
+    default: "Bantayan Island Fresh Seafood & Buwad Supplier Cebu | IslaSource",
+    template: `%s | ${BRAND_NAME}`,
   },
   description:
-    "IslaSource Seafoods sources fresh, frozen, and dried seafood directly from local suppliers upon your quote request. No own stocked inventory; prices and availability are confirmed per request.",
+    "Order fresh alimasag, scallops, squid & Bantayan danggit buwad sourced direct from fishermen. Free Bantayan delivery (3 kg+) & Cebu North Bus (5 kg+).",
   icons: { icon: "/icon.svg" },
+  twitter: {
+    card: "summary_large_image",
+  },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
 };
 export default function RootLayout({
   children,

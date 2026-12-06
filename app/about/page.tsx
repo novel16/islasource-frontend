@@ -14,8 +14,8 @@ import {
 } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
-  "About us · Your seafood sourcing partner",
-  "Meet IslaSource Seafoods, a seafood sourcing and resale business in Bantayan Island, Cebu. We source directly from suppliers after your quote request, with no own stocked inventory and availability confirmed per order.",
+  "About IslaSource — Direct Bantayan Island Seafood Partner",
+  "Direct-from-boat Bantayan Island seafood sourcing partner serving households, resellers, and Cebu kitchens with honest daily quotes and iced transit.",
   "/about",
   "/images/island.jpg",
 );

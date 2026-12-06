@@ -45,7 +45,12 @@ export function organizationSchema(
       addressRegion: "Cebu",
       addressCountry: "PH",
     },
-    areaServed: ["Bantayan Island, Cebu", "Mainland Cebu"],
+    areaServed: [
+      "Bantayan Island, Cebu",
+      "Cebu City",
+      "Mainland Cebu",
+      "Cebu Province",
+    ],
   };
 }
 
@@ -78,12 +83,15 @@ export function breadcrumbSchema(
 export function catalogCollectionSchema(
   products: Pick<Product, "name" | "slug" | "image">[],
   totalCount?: number,
+  options?: { name?: string; path?: string; description?: string },
 ): JsonLdObject {
+  const path = options?.path || "/seafood";
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Our seafood — Bantayan Island Seafood Catalog",
-    url: `${siteUrl}/seafood`,
+    name: options?.name || "Our seafood — Bantayan Island Seafood Catalog",
+    ...(options?.description ? { description: options.description } : {}),
+    url: `${siteUrl}${path}`,
     isPartOf: { "@id": `${siteUrl}/#website` },
     mainEntity: {
       "@type": "ItemList",

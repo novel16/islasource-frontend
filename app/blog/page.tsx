@@ -15,8 +15,8 @@ import {
 } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
-  "Island blog & boat updates",
-  "Fresh catch updates, fishing boat visits, and fisherfolk stories straight from Bantayan Island, Cebu.",
+  "Bantayan Island Seafood Blog, Catch & Buying Guides (Cebu)",
+  "Fresh catch updates, Bantayan buwad buying guides, fishing boat stories, and Cebu Ceres Bus seafood delivery tips from IslaSource Seafoods.",
   "/blog",
 );
 

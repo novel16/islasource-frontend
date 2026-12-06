@@ -11,7 +11,8 @@ import {
   PublicApiError,
   type Product,
 } from "@/lib/products";
-import { pageMetadata, siteUrl } from "@/lib/seo";
+import { categoryConfigForApiCategory } from "@/lib/seafood-categories";
+import { BRAND_NAME, formatMetaTitle, pageMetadata, siteUrl } from "@/lib/seo";
 import {
   defaultPublicSiteSettings,
   getPublicSiteSettings,
@@ -43,7 +44,7 @@ export async function generateMetadata({
 
   try {
     const product = await getCachedProduct(slug);
-    const title = product.meta_title || product.name;
+    const title = formatMetaTitle(product.meta_title || product.name);
     const description = product.meta_description || product.description;
     const canonical =
       product.canonical_url || `${siteUrl}/seafood/${product.slug}`;
@@ -54,6 +55,11 @@ export async function generateMetadata({
       `/seafood/${product.slug}`,
       image,
     );
+    const socialBaseTitle = product.og_title
+      ? formatMetaTitle(product.og_title)
+      : title;
+    const socialTitle = `${socialBaseTitle} | ${BRAND_NAME}`;
+    const socialDescription = product.og_description || description;
 
     return {
       ...base,
@@ -63,10 +69,16 @@ export async function generateMetadata({
       robots: product.indexable ? undefined : { index: false, follow: false },
       openGraph: {
         ...base.openGraph,
-        title: product.og_title || title,
-        description: product.og_description || description,
+        title: socialTitle,
+        description: socialDescription,
         url: canonical,
         images: [{ url: image, alt: product.image_alt }],
+      },
+      twitter: {
+        ...base.twitter,
+        title: socialTitle,
+        description: socialDescription,
+        images: [image],
       },
     };
   } catch {
@@ -129,15 +141,20 @@ async function ProductDetails({
   }
 
   const slides = buildProductCarouselSlides(product);
+  const categoryPage = categoryConfigForApiCategory(product.category);
+  const breadcrumbItems = [
+    { name: "Home", path: "/" },
+    { name: "Our seafood", path: "/seafood" },
+    ...(categoryPage
+      ? [{ name: categoryPage.label, path: categoryPage.path }]
+      : []),
+    { name: product.name, path: `/seafood/${product.slug}` },
+  ];
   return (
     <div className="shell page-content">
       <JsonLd
         data={[
-          breadcrumbSchema([
-            { name: "Home", path: "/" },
-            { name: "Our seafood", path: "/seafood" },
-            { name: product.name, path: `/seafood/${product.slug}` },
-          ]),
+          breadcrumbSchema(breadcrumbItems),
           productSchema(product, siteSettings.business_name),
         ]}
       />

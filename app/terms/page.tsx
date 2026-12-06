@@ -12,8 +12,8 @@ import {
 } from "@/lib/site-settings";
 
 export const metadata = pageMetadata(
-  "Terms, pickup rules & privacy policy",
-  "Terms and conditions, Bantayan Island and Cebu terminal pickup rules (Ceres North Bus Terminal and Jessamae island trucking), 100% upfront GCash & Maya payment and perishable refund policy, and guest privacy policy.",
+  "Terms, Cebu Terminal Pickup Rules & Privacy Policy",
+  "On-demand sourcing terms, Bantayan delivery, Cebu North Bus & Jessamae trucking pickup rules, upfront GCash & Maya payment, and guest privacy policy.",
   "/terms",
 );
 

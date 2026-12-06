@@ -18,13 +18,23 @@ import { Icon } from "@/components/ui/icon";
 import { WaveMark } from "@/components/brand";
 import { organizationSchema, websiteSchema } from "@/lib/structured-data";
 
+const homeTitle =
+  "Bantayan Island Fresh Seafood & Buwad Supplier Cebu | IslaSource";
+const homeDescription =
+  "Order fresh alimasag, scallops, squid & Bantayan danggit buwad sourced direct from fishermen. Free Bantayan delivery (3 kg+) & Cebu North Bus (5 kg+).";
+const homeBaseMetadata = pageMetadata(homeTitle, homeDescription, "/");
+
 export const metadata = {
-  ...pageMetadata(
-    "Island seafood, sourced for you",
-    "IslaSource Seafoods is your seafood sourcing and resale partner in Bantayan Island, Cebu. Direct supplier sourcing, competitive quotes, and availability confirmed for your request.",
-    "/",
-  ),
-  title: { absolute: "IslaSource Seafoods | Seafood Sourcing & Resale" },
+  ...homeBaseMetadata,
+  title: { absolute: homeTitle },
+  openGraph: {
+    ...homeBaseMetadata.openGraph,
+    title: homeTitle,
+  },
+  twitter: {
+    ...homeBaseMetadata.twitter,
+    title: homeTitle,
+  },
 };
 
 function renderMultilineHeading(heading: string) {

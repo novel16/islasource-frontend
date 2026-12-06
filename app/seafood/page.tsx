@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Catalog } from "@/components/catalog";
@@ -8,6 +9,7 @@ import {
   PUBLIC_CATALOG_PER_PAGE,
   type ProductPage,
 } from "@/lib/products";
+import { SEAFOOD_CATEGORY_LIST } from "@/lib/seafood-categories";
 import { pageMetadata } from "@/lib/seo";
 import {
   breadcrumbSchema,
@@ -15,8 +17,8 @@ import {
 } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
-  "Our seafood",
-  "Explore fresh, frozen, and dried seafood from Bantayan Island. Choose your favorites and request a supplier-confirmed quote, with no fixed public prices.",
+  "Fresh, Dried & Frozen Bantayan Seafood Catalog (Cebu)",
+  "Browse fresh lambay crabs, takab scallops, native shells & sun-dried Bantayan buwad. Sourced to order for Bantayan Island & Mainland Cebu. Free quote.",
   "/seafood",
 );
 export default function SeafoodPage() {
@@ -42,6 +44,17 @@ export default function SeafoodPage() {
       <Suspense fallback={<p className="loading-text">Loading published seafood…</p>}>
         <PublishedCatalog />
       </Suspense>
+      <nav
+        className="catalog-category-links"
+        aria-label="Dedicated seafood category pages"
+      >
+        <span>Browse dedicated Bantayan Island collections:</span>
+        {SEAFOOD_CATEGORY_LIST.map((category) => (
+          <Link key={category.slug} href={category.path}>
+            {category.label}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

@@ -1,21 +1,30 @@
 import type { MetadataRoute } from "next";
 import { getPublicBlogPosts } from "@/lib/blog";
 import { getPublicProducts } from "@/lib/products";
+import { SEAFOOD_CATEGORY_LIST } from "@/lib/seafood-categories";
 import { siteUrl } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = [
-    "",
-    "/seafood",
-    "/blog",
-    "/how-it-works",
-    "/about",
-    "/terms",
-  ].map((path) => ({
-    url: `${siteUrl}${path}`,
-    changeFrequency: "weekly",
-    priority: path === "" ? 1 : 0.8,
-  }));
+  const staticPages: { path: string; priority: number }[] = [
+    { path: "", priority: 1 },
+    { path: "/seafood", priority: 0.9 },
+    ...SEAFOOD_CATEGORY_LIST.map((category) => ({
+      path: category.path,
+      priority: 0.85,
+    })),
+    { path: "/blog", priority: 0.8 },
+    { path: "/how-it-works", priority: 0.8 },
+    { path: "/about", priority: 0.75 },
+    { path: "/terms", priority: 0.6 },
+  ];
+
+  const entries: MetadataRoute.Sitemap = staticPages.map(
+    ({ path, priority }) => ({
+      url: `${siteUrl}${path}`,
+      changeFrequency: "weekly",
+      priority,
+    }),
+  );
 
   try {
     const { data } = await getPublicProducts({ perPage: 100 });

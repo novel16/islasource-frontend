@@ -6,8 +6,8 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, faqPageSchema } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
-  "How it works",
-  "From a guest quote request to supplier sourcing, quotation approval, full payment via GCash or Maya, and Cebu terminal pickup. Understand how IslaSource Seafoods sources on demand.",
+  "How to Order Bantayan Seafood to Cebu (Ceres Bus & Trucking)",
+  "Step-by-step guide: request a free guest quote, pay via GCash or Maya, and receive iced Bantayan seafood via Free Island Delivery or Cebu North Bus.",
   "/how-it-works",
 );
 const steps = [

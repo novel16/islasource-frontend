@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { Suspense, cache } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BlogPostCard } from "@/components/blog-feed";
 import { JsonLd } from "@/components/json-ld";
+import { ProductCard } from "@/components/product-card";
 import { ProductGalleryCarousel } from "@/components/product-gallery-carousel";
 import { Reveal } from "@/components/ui/reveal";
 import { Breadcrumb, ButtonLink, Eyebrow } from "@/components/ui/shared";
@@ -14,7 +16,13 @@ import {
   splitStoryParagraphs,
   type PublicBlogPostDetail,
 } from "@/lib/blog";
-import { productImageSrc, PublicApiError } from "@/lib/products";
+import {
+  getPublicProducts,
+  productImageSrc,
+  PublicApiError,
+  type Product,
+} from "@/lib/products";
+import { SEAFOOD_CATEGORY_LIST } from "@/lib/seafood-categories";
 import { pageMetadata } from "@/lib/seo";
 import {
   blogPostingSchema,
@@ -70,10 +78,13 @@ async function BlogPostDetails({
 }) {
   await connection();
   const { slug } = await params;
-  let post: PublicBlogPostDetail;
-  try {
-    post = await getCachedBlogPost(slug);
-  } catch (error) {
+  const [postResult, featuredResult] = await Promise.allSettled([
+    getCachedBlogPost(slug),
+    getPublicProducts({ perPage: 4 }),
+  ]);
+
+  if (postResult.status === "rejected") {
+    const error = postResult.reason;
     if (error instanceof PublicApiError && error.status === 404) notFound();
     return (
       <div className="shell page-content empty-state">
@@ -85,6 +96,10 @@ async function BlogPostDetails({
       </div>
     );
   }
+
+  const post: PublicBlogPostDetail = postResult.value;
+  const featuredProducts: Product[] =
+    featuredResult.status === "fulfilled" ? featuredResult.value.data : [];
 
   const slides = buildBlogCarouselSlides(post);
   const paragraphs = splitStoryParagraphs(post.body);
@@ -143,6 +158,40 @@ async function BlogPostDetails({
           </div>
         </div>
       </article>
+
+      {featuredProducts.length > 0 && (
+        <section className="related-products">
+          <Reveal className="section-heading">
+            <div>
+              <Eyebrow>SOURCED DIRECT FROM BANTAYAN ISLAND</Eyebrow>
+              <h2>Shop featured island catch.</h2>
+            </div>
+            <ButtonLink href="/seafood" variant="outline" arrow>
+              All seafood
+            </ButtonLink>
+          </Reveal>
+          <div className="product-grid">
+            {featuredProducts.map((product, index) => (
+              <ProductCard
+                key={product.slug}
+                product={product}
+                stagger={index % 4}
+              />
+            ))}
+          </div>
+          <nav
+            className="catalog-category-links"
+            aria-label="Browse seafood categories"
+          >
+            <span>Explore by collection:</span>
+            {SEAFOOD_CATEGORY_LIST.map((category) => (
+              <Link key={category.slug} href={category.path}>
+                {category.label}
+              </Link>
+            ))}
+          </nav>
+        </section>
+      )}
 
       {recent.length > 0 && (
         <section className="related-products">
