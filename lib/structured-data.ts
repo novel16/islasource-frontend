@@ -7,6 +7,7 @@ export type JsonLdObject = Record<string, unknown>;
 
 const DEFAULT_BUSINESS_NAME = "IslaSource Seafoods";
 const DEFAULT_EMAIL = "islasource.support@gmail.com";
+const DEFAULT_PHONE = "09924028116";
 
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
@@ -28,7 +29,7 @@ export function organizationSchema(
 ): JsonLdObject {
   const name = settings?.business_name?.trim() || DEFAULT_BUSINESS_NAME;
   const email = settings?.contact_email?.trim() || DEFAULT_EMAIL;
-  const phone = settings?.contact_phone?.trim() || "";
+  const phone = settings?.contact_phone?.trim() || DEFAULT_PHONE;
 
   return {
     "@context": "https://schema.org",

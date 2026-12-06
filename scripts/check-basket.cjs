@@ -916,6 +916,13 @@ const footerSeoSource = fs.readFileSync(
 assert.equal(footerSeoSource.includes('href="/seafood/fresh"'), true);
 assert.equal(footerSeoSource.includes('href="/seafood/dried"'), true);
 assert.equal(footerSeoSource.includes('href="/seafood/frozen"'), true);
+assert.equal(footerSeoSource.includes("tel:${phoneHref}"), true);
+assert.equal(footerSeoSource.includes("mailto:${info.contact_email}"), true);
+assert.equal(defaultPublicSiteSettings.contact_phone, "09924028116");
+assert.equal(
+  defaultPublicSiteSettings.contact_email,
+  "islasource.support@gmail.com",
+);
 
 const blogSlugSeoSource = fs.readFileSync(
   path.join(__dirname, "../app/blog/[slug]/page.tsx"),

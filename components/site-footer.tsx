@@ -21,14 +21,21 @@ export function SiteFooter() {
     const controller = new AbortController();
     void getPublicSiteSettings(controller.signal).then((cfg) => {
       setInfo({
-        business_name: cfg.business_name,
-        business_address: cfg.business_address,
-        contact_email: cfg.contact_email,
-        contact_phone: cfg.contact_phone,
+        business_name:
+          cfg.business_name?.trim() || defaultPublicSiteSettings.business_name,
+        business_address:
+          cfg.business_address?.trim() ||
+          defaultPublicSiteSettings.business_address,
+        contact_email:
+          cfg.contact_email?.trim() || defaultPublicSiteSettings.contact_email,
+        contact_phone:
+          cfg.contact_phone?.trim() || defaultPublicSiteSettings.contact_phone,
       });
     });
     return () => controller.abort();
   }, []);
+
+  const phoneHref = info.contact_phone.replace(/[^+\d]/g, "");
 
   return (
     <footer className="site-footer">
@@ -41,16 +48,27 @@ export function SiteFooter() {
               <br />
               Quoted with care.
             </p>
-            <span className="footer-location">
-              <Icon name="pin" size={15} />
-              {info.business_address}
-            </span>
-            {info.contact_phone && (
-              <span className="footer-location" style={{ marginTop: 6 }}>
-                <Icon name="mail" size={14} />
-                {info.contact_phone} · {info.contact_email}
+            <div className="footer-contact-list" aria-label="Contact information">
+              <span className="footer-location">
+                <Icon name="pin" size={14} />
+                {info.business_address}
               </span>
-            )}
+              {info.contact_phone && (
+                <a className="footer-contact-link" href={`tel:${phoneHref}`}>
+                  <Icon name="phone" size={14} />
+                  {info.contact_phone}
+                </a>
+              )}
+              {info.contact_email && (
+                <a
+                  className="footer-contact-link"
+                  href={`mailto:${info.contact_email}`}
+                >
+                  <Icon name="mail" size={14} />
+                  {info.contact_email}
+                </a>
+              )}
+            </div>
           </div>
           <div>
             <h3>Explore</h3>

@@ -167,7 +167,7 @@ export function resolveHeroSlides(
 export const defaultPublicSiteSettings: PublicSiteSettings = {
   business_name: "IslaSource Seafoods",
   contact_email: "islasource.support@gmail.com",
-  contact_phone: "",
+  contact_phone: "09924028116",
   business_address: "Baod, Bantayan, Cebu, Philippines",
   island_min_kg: 3,
   cebu_min_kg: 5,
