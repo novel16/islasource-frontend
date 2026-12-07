@@ -437,6 +437,7 @@ export function AiAssistantWidget() {
       <button
         type="button"
         className="ai-launcher-btn"
+        aria-label={session.open ? "Hide AI chat" : "Ask IslaSource AI"}
         aria-expanded={session.open}
         onClick={() => toggleOpen()}
       >
@@ -457,7 +458,9 @@ export function AiAssistantWidget() {
             <span className="ai-launcher-dot" />
           )}
         </span>
-        <span>{session.open ? "Hide AI chat" : "Ask IslaSource AI"}</span>
+        <span className="ai-launcher-label">
+          {session.open ? "Hide AI chat" : "Ask IslaSource AI"}
+        </span>
       </button>
     </div>
   );

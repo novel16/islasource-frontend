@@ -429,6 +429,7 @@ const assistantWidgetSource = fs.readFileSync(
   "utf8",
 );
 assert.equal(assistantWidgetSource.includes("Ask IslaSource AI"), true);
+assert.equal(assistantWidgetSource.includes("ai-launcher-label"), true);
 assert.equal(assistantWidgetSource.includes("IslaSource AI"), true);
 assert.equal(assistantWidgetSource.includes("<textarea"), true);
 assert.equal(
