@@ -31,7 +31,7 @@ export default function SeafoodPage() {
           <h1>
             Good things
             <br />
-            <em>from the sea.</em>
+            <em>from the seahorse.</em>
           </h1>
         </div>
         <p>
