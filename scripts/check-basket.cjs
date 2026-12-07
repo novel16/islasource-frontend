@@ -938,6 +938,21 @@ const layoutSeoSource = fs.readFileSync(
 assert.equal(layoutSeoSource.includes("googleSiteVerification"), true);
 assert.equal(layoutSeoSource.includes("summary_large_image"), true);
 
+// Cloudflare Workers (vinext) & GitHub Actions CI/CD checks
+const cfConfigSource = fs.readFileSync(
+  path.join(__dirname, "../cloudflare.config.ts"),
+  "utf8",
+);
+assert.equal(cfConfigSource.includes('name: "islasource-frontend"'), true);
+assert.equal(cfConfigSource.includes('"islasource.shop"'), true);
+assert.equal(cfConfigSource.includes("traces: { enabled: true }"), true);
+assert.equal(
+  fs.existsSync(
+    path.join(__dirname, "../.github/workflows/deploy-cloudflare.yml"),
+  ),
+  true,
+);
+
 console.log(
-  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite, manual GCash/Maya payment flow, Cebu/Bantayan SEO core & category pages.",
+  "Storefront checks passed: basket storage, quantity bounds, 10-item cap, live quote/order tokens, AI assistant, public cache options, security hardening, Schema.org JSON-LD, hero banner carousel, Option A motion suite, manual GCash/Maya payment flow, Cebu/Bantayan SEO core & category pages, Cloudflare Workers CI/CD.",
 );
