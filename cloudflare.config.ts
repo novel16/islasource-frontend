@@ -9,7 +9,7 @@ export default defineConfig({
     name: "islasource-frontend",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-07",
-    compatibilityFlags: ["nodejs_compat"],
+    compatibilityFlags: ["nodejs_compat", "fetch_redirect_error"],
     domains: ["islasource.shop"],
     observability: {
       enabled: true,
