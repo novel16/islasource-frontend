@@ -528,6 +528,7 @@ const org = organizationSchema({
 assert.equal(org["@type"], "Organization");
 assert.equal(org.name, "IslaSource Seafoods");
 assert.equal(org.telephone, "+63 917 555 0100");
+assert.equal(org.logo.endsWith("/icon.png"), true);
 assert.equal(websiteSchema().publisher["@id"].endsWith("/#organization"), true);
 
 const crumbs = breadcrumbSchema([
@@ -538,7 +539,7 @@ assert.equal(crumbs["@type"], "BreadcrumbList");
 assert.equal(crumbs.itemListElement.length, 2);
 assert.equal(crumbs.itemListElement[1].position, 2);
 
-// Product schema must NEVER invent fake offers/price/availability
+// Quote-on-request items without verified reviews emit WebPage (never invalid Product or fake offers)
 const unreviewedSchema = productSchema({
   id: 1,
   name: "Binga Shell",
@@ -563,7 +564,7 @@ const unreviewedSchema = productSchema({
   rating_avg: null,
   reviews: [],
 });
-assert.equal(unreviewedSchema["@type"], "Product");
+assert.equal(unreviewedSchema["@type"], "WebPage");
 assert.equal("offers" in unreviewedSchema, false);
 assert.equal("aggregateRating" in unreviewedSchema, false);
 assert.equal(unreviewedSchema.image[0].startsWith("http"), true);
@@ -605,6 +606,7 @@ const reviewedSchema = productSchema({
     },
   ],
 }, "IslaSource Bantayan Direct");
+assert.equal(reviewedSchema["@type"], "Product");
 assert.equal("offers" in reviewedSchema, false);
 assert.equal(reviewedSchema.brand.name, "IslaSource Bantayan Direct");
 assert.equal(reviewedSchema.aggregateRating.ratingValue, 4.8);

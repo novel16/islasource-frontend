@@ -37,7 +37,7 @@ export function organizationSchema(
     "@id": `${siteUrl}/#organization`,
     name,
     url: siteUrl,
-    logo: `${siteUrl}/icon.svg`,
+    logo: `${siteUrl}/icon.png`,
     email,
     ...(phone ? { telephone: phone } : {}),
     address: {
@@ -119,6 +119,28 @@ export function productSchema(
     ...(product.gallery_images ?? []).map((g) => absoluteMediaUrl(g.image)),
   ].filter((img, idx, arr) => Boolean(img) && arr.indexOf(img) === idx);
 
+  const hasVerifiedReviews =
+    typeof product.reviews_count === "number" &&
+    product.reviews_count > 0 &&
+    product.rating_avg != null &&
+    Number.isFinite(Number(product.rating_avg));
+
+  // Google Product snippets require at least one of offers, review, or aggregateRating.
+  // Never invent fake prices/offers on quote-on-request items: emit a clean WebPage schema
+  // until verified published reviews exist, then upgrade automatically to Product + ratings.
+  if (!hasVerifiedReviews) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: product.name,
+      description: product.meta_description || product.description,
+      url,
+      image: images,
+      isPartOf: { "@id": `${siteUrl}/#website` },
+      publisher: { "@id": `${siteUrl}/#organization` },
+    };
+  }
+
   const schema: JsonLdObject = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -131,41 +153,31 @@ export function productSchema(
       "@type": "Brand",
       name: brandName,
     },
-  };
-
-  // Only emit AggregateRating / Review when verified published reviews exist.
-  // Never invent offers, public prices, or InStock availability on quote-on-request items.
-  if (
-    typeof product.reviews_count === "number" &&
-    product.reviews_count > 0 &&
-    product.rating_avg != null &&
-    Number.isFinite(Number(product.rating_avg))
-  ) {
-    schema.aggregateRating = {
+    aggregateRating: {
       "@type": "AggregateRating",
       ratingValue: Number(Number(product.rating_avg).toFixed(1)),
       reviewCount: product.reviews_count,
       bestRating: 5,
       worstRating: 1,
-    };
+    },
+  };
 
-    if (Array.isArray(product.reviews) && product.reviews.length > 0) {
-      schema.review = product.reviews.slice(0, 10).map((r) => ({
-        "@type": "Review",
-        author: {
-          "@type": "Person",
-          name: r.masked_author,
-        },
-        reviewBody: r.comment,
-        ...(r.published_at ? { datePublished: r.published_at } : {}),
-        reviewRating: {
-          "@type": "Rating",
-          ratingValue: r.item_rating,
-          bestRating: 5,
-          worstRating: 1,
-        },
-      }));
-    }
+  if (Array.isArray(product.reviews) && product.reviews.length > 0) {
+    schema.review = product.reviews.slice(0, 10).map((r) => ({
+      "@type": "Review",
+      author: {
+        "@type": "Person",
+        name: r.masked_author,
+      },
+      reviewBody: r.comment,
+      ...(r.published_at ? { datePublished: r.published_at } : {}),
+      reviewRating: {
+        "@type": "Rating",
+        ratingValue: r.item_rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }));
   }
 
   return schema;
