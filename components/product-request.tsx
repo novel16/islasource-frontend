@@ -45,7 +45,7 @@ export function ProductRequest({ product }: { product: Product }) {
         <Field
           id="product-quantity"
           label="How much do you need?"
-          hint={`Minimum request: ${minimum} ${product.unit}`}
+          hint={`From ${minimum} ${product.unit} per item · mix with other seafood`}
         >
           <div className="quantity-control">
             <button

@@ -141,6 +141,10 @@ async function ProductDetails({
   }
 
   const slides = buildProductCarouselSlides(product);
+  const islandMinKg =
+    siteSettings.island_min_kg > 0 ? siteSettings.island_min_kg : 3;
+  const cebuMinKg =
+    siteSettings.cebu_min_kg > 0 ? siteSettings.cebu_min_kg : 5;
   const categoryPage = categoryConfigForApiCategory(product.category);
   const breadcrumbItems = [
     { name: "Home", path: "/" },
@@ -198,8 +202,11 @@ async function ProductDetails({
               <dd>{product.specs || "Confirmed with the supplier for each request."}</dd>
             </div>
             <div>
-              <dt>Minimum request</dt>
-              <dd>{Number(product.min_order_quantity)} {product.unit}</dd>
+              <dt>Order minimum</dt>
+              <dd>
+                {islandMinKg} kg total (Bantayan) · {cebuMinKg} kg total (Cebu)
+                — mix &amp; match allowed
+              </dd>
             </div>
             <div>
               <dt>Origin</dt>
