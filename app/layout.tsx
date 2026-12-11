@@ -16,7 +16,6 @@ export const metadata: Metadata = {
   },
   description:
     "Order fresh alimasag, scallops, squid & Bantayan danggit buwad sourced direct from fishermen. Free Bantayan delivery (3 kg+) & Cebu North Bus (5 kg+).",
-  icons: { icon: "/icon.svg" },
   twitter: {
     card: "summary_large_image",
   },
