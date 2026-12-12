@@ -42,6 +42,7 @@ const {
   HERO_CAROUSEL_INTERVAL_MS,
   defaultPublicSiteSettings,
   normalizeManualPayments,
+  qrDownloadUrl,
   qrImageSrc,
   resolveHeroSlides,
   siteImageSrc,
@@ -800,6 +801,12 @@ assert.match(
   /\/storage\/products\/gcash_qr_1\.png$/,
 );
 assert.equal(qrImageSrc("https://evil.example/qr.png"), "");
+assert.match(
+  qrDownloadUrl("gcash", "/storage/products/gcash_qr_1.jpg"),
+  /\/api\/v1\/site-settings\/payment-qr\/gcash\?v=gcash_qr_1\.jpg$/,
+);
+assert.equal(qrDownloadUrl("maya", "https://evil.example/qr.png"), "");
+assert.equal(qrDownloadUrl("gcash", ""), "");
 assert.equal(
   fs.existsSync(path.join(__dirname, "../app/order/[token]/pay/page.tsx")),
   true,

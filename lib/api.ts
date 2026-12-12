@@ -8,6 +8,8 @@ export const API_V1_URL = `${API_BASE_URL}/api/v1`;
 
 export const apiEndpoints = {
   siteSettings: "/site-settings",
+  paymentQrDownload: (wallet: "gcash" | "maya") =>
+    `/site-settings/payment-qr/${wallet}`,
   assistantChat: "/assistant/chat",
   seafood: "/seafood",
   seafoodDetail: (slug: string) => `/seafood/${encodeURIComponent(slug)}`,

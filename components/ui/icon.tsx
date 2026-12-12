@@ -21,7 +21,8 @@ export type IconName =
   | "leaf"
   | "mail"
   | "phone"
-  | "copy";
+  | "copy"
+  | "download";
 const paths: Record<IconName, React.ReactNode> = {
   arrow: (
     <>
@@ -115,6 +116,12 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <rect x="8" y="8" width="12" height="13" rx="2" />
       <path d="M16 8V3H3v13h5" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12m0 0-4-4m4 4 4-4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
     </>
   ),
 };

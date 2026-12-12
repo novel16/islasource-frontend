@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiEndpoints, publicApiRequest } from "./api";
+import { API_BASE_URL, API_V1_URL, apiEndpoints, publicApiRequest } from "./api";
 
 export type TermsSection = {
   id: string;
@@ -110,6 +110,18 @@ export function qrImageSrc(path?: string | null): string {
     return new URL(normalized, new URL(API_BASE_URL).origin).toString();
   }
   return "";
+}
+
+export function qrDownloadUrl(
+  wallet: ManualPaymentWallet,
+  path?: string | null,
+): string {
+  const clean = (path ?? "").trim();
+  const match = clean.match(
+    /^\/?storage\/products\/([a-zA-Z0-9_-]+\.(?:jpe?g|png|webp))$/i,
+  );
+  if (!match) return "";
+  return `${API_V1_URL}${apiEndpoints.paymentQrDownload(wallet)}?v=${encodeURIComponent(match[1])}`;
 }
 
 const builtInSiteImages = [

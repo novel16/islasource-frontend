@@ -19,6 +19,7 @@ import {
   defaultPublicSiteSettings,
   getPublicSiteSettings,
   normalizeManualPayments,
+  qrDownloadUrl,
   qrImageSrc,
   type ManualPaymentSettings,
 } from "@/lib/site-settings";
@@ -240,6 +241,7 @@ function LiveOrderPaymentView({ token }: { token: string }) {
   );
   const currentAccount = wallets[selectedWallet];
   const qrSrc = qrImageSrc(currentAccount.qr_image);
+  const qrDownloadHref = qrDownloadUrl(selectedWallet, currentAccount.qr_image);
   const latestManual = order.manual_payments?.[0] ?? null;
   const latestRejected =
     order.payment_status === "Rejected"
@@ -417,14 +419,16 @@ function LiveOrderPaymentView({ token }: { token: string }) {
                   alt={`${walletName} QR code for ${currentAccount.account_name || "IslaSource Seafoods"}`}
                 />
                 <a
-                  href={qrSrc}
-                  download={`islasource-${selectedWallet}-qr.png`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={qrDownloadHref || qrSrc}
                   className="button button-outline manual-copy-btn"
                 >
-                  Save / Download QR image
+                  <Icon name="download" size={16} />
+                  Save {walletName} QR
                 </a>
+                <small className="manual-qr-hint">
+                  Paying on this phone? Tap Save {walletName} QR, then open{" "}
+                  {walletName} → QR → Upload QR.
+                </small>
               </div>
             ) : (
               <div className="soft-note" style={{ marginBottom: 14 }}>
